@@ -27,7 +27,7 @@ type observationFixture struct {
 	Detected         int                      `yaml:"detected"`
 	Total            int                      `yaml:"total"`
 	Status           DeliveryStatus           `yaml:"status"`
-	Failure          string                   `yaml:"failure"`
+	Failure          observationFailureMode   `yaml:"failure"`
 	Events           []Observation            `yaml:"events"`
 	Prior            string                   `yaml:"prior"`
 	Other            string                   `yaml:"other"`
@@ -83,13 +83,27 @@ type observationDocument struct {
 	Enums                    map[string][]int                `yaml:"enums"`
 }
 
+type observationFailureMode string
+
+const (
+	observationFailureReport     observationFailureMode = "report"
+	observationFailureObserved   observationFailureMode = "observed"
+	observationFailureUnobserved observationFailureMode = "unobserved"
+)
+
+type observationFilterAction string
+
+const (
+	observationFilterAccept observationFilterAction = "accept"
+)
+
 type observationRuleFixture struct {
-	ID          string         `yaml:"id"`
-	Category    Category       `yaml:"category"`
-	Pattern     string         `yaml:"pattern"`
-	Replacement string         `yaml:"replacement"`
-	Minimum     RedactionLevel `yaml:"minimum"`
-	Filter      string         `yaml:"filter"`
+	ID          string                  `yaml:"id"`
+	Category    Category                `yaml:"category"`
+	Pattern     string                  `yaml:"pattern"`
+	Replacement string                  `yaml:"replacement"`
+	Minimum     RedactionLevel          `yaml:"minimum"`
+	Filter      observationFilterAction `yaml:"filter"`
 }
 
 func decodeObservationYAML(data []byte, out any) error {

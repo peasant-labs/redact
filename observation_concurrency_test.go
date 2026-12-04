@@ -167,11 +167,11 @@ func TestObservationConcurrentReentry(t *testing.T) {
 					return hostileObservationError{}
 				}
 				switch row.Failure {
-				case "report":
+				case observationFailureReport:
 					engine.Report()
-				case "observed":
+				case observationFailureObserved:
 					reentry.output, reentry.status = run.RedactText("reentry", row.Input)
-				case "unobserved":
+				case observationFailureUnobserved:
 					reentry.output = engine.RedactText(row.Input)
 				}
 				return nil
@@ -191,7 +191,7 @@ func TestObservationConcurrentReentry(t *testing.T) {
 				t.Fatal("independent reentry delivery contaminated root")
 			}
 			requireObservationEvents(t, events, row.Events)
-			if row.Failure == "observed" && (reentry.status != DeliveryObserverError || reentry.output != row.Output) {
+			if row.Failure == observationFailureObserved && (reentry.status != DeliveryObserverError || reentry.output != row.Output) {
 				t.Fatal("reentrant root lost its own delivery result")
 			}
 			if engine.Report().TotalRedactions != row.Total {
