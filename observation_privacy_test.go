@@ -25,7 +25,7 @@ func TestObservationPrivacy(t *testing.T) {
 			for _, spec := range row.Builtins {
 				rule := Rule{ID: spec.ID, Category: spec.Category, MinimumLevel: spec.Minimum, Pattern: regexp.MustCompile(spec.Pattern), Replacement: spec.Replacement}
 				if spec.Filter != "" {
-					keep := spec.Filter == "accept"
+					keep := spec.Filter == observationFilterAccept
 					rule.FilterFn = func(string, string, int) bool { calls++; return keep }
 				}
 				Rules = append(Rules, rule)

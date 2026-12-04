@@ -114,6 +114,23 @@ requiredCaseNames:
   - claude_preserves_longer_unlisted_tag_name
   - claude_preserves_longer_unlisted_underscore_tag_name
   - sanitize_does_not_clean_command_markup
+  - antigravity_cli_unwraps_user_request
+  - antigravity_cli_drops_additional_metadata_and_unwraps_user_request
+  - antigravity_cli_drops_additional_metadata_alone
+  - antigravity_cli_drops_user_settings_change_alone
+  - antigravity_cli_drops_user_settings_change_then_prose
+  - antigravity_cli_drops_attributed_metadata_and_unwraps_attributed_request
+  - antigravity_cli_redacts_secret_inside_user_request
+  - antigravity_cli_unbalanced_user_request
+  - antigravity_cli_unbalanced_additional_metadata
+  - antigravity_cli_unbalanced_user_settings_change
+  - antigravity_cli_nested_wrappers
+  - antigravity_cli_crossed_wrappers
+  - claude_preserves_user_request_markup
+  - cursor_preserves_user_request_markup
+  - antigravity_cli_preserves_claude_markup
+  - antigravity_cli_preserves_longer_unlisted_tag_name
+  - antigravity_cli_sanitize_does_not_clean_markup
 cases:
   - {name: shared_project_path_parity, operation: generate, harness: claude-code, projectPath: /Users/alice/work/app, input: '<system-reminder>internal setup</system-reminder><user_query>Fix /Users/alice/work/app/src/auth.go</user_query>', output: 'Fix /<PATH>/app/src/auth.go', categories: [PATH], why: 'a generated title and a sanitized one redact the project path the same way, so the wrapper cleanup that only generate does never changes what is redacted'}
   - {name: project_directly_under_home, operation: generate, harness: claude-code, projectPath: /Users/alice/app, input: 'Fix /Users/alice/app/src/auth.go', output: 'Fix /<PATH>/app/src/auth.go', categories: [PATH], why: 'a project directly under the home folder reaches the canonical form too, so the shape of a title does not reveal how deep the project sat'}
@@ -230,6 +247,23 @@ cases:
   - {name: claude_preserves_longer_unlisted_tag_name, operation: generate, harness: claude-code, input: '<command-names>listed prefix only</command-names>', output: '<command-names>listed prefix only</command-names>', why: 'a tag whose name merely begins with a catalog name is a different tag and is kept, so matching is by name and not by prefix'}
   - {name: claude_preserves_longer_unlisted_underscore_tag_name, operation: generate, harness: claude-code, input: '<environment_contexts>listed prefix only</environment_contexts>', output: '<environment_contexts>listed prefix only</environment_contexts>', why: 'the same holds for an underscore tag name, so a longer name is never mistaken for a catalog entry'}
   - {name: sanitize_does_not_clean_command_markup, operation: sanitize, harness: claude-code, input: '<command-name>/effort</command-name>', output: '<command-name>/effort</command-name>', why: 'sanitize never removes harness markup, because the caller that sanitizes owns the wording already'}
+  - {name: antigravity_cli_unwraps_user_request, operation: generate, harness: antigravity-cli, input: '<USER_REQUEST>Fix the broken auth flow</USER_REQUEST>', output: 'Fix the broken auth flow', idempotent: true, why: 'the Antigravity CLI user request wrapper holds what the user wrote, so it is unwrapped rather than dropped'}
+  - {name: antigravity_cli_drops_additional_metadata_and_unwraps_user_request, operation: generate, harness: antigravity-cli, input: "<ADDITIONAL_METADATA>\nworkspace state snapshot\n</ADDITIONAL_METADATA>\n\n<USER_REQUEST>\nFix the broken auth flow\n</USER_REQUEST>", output: 'Fix the broken auth flow', why: 'additional metadata is harness context, so it is removed while the unwrapped user request supplies the title'}
+  - {name: antigravity_cli_drops_additional_metadata_alone, operation: generate, harness: antigravity-cli, input: '<ADDITIONAL_METADATA>workspace state snapshot</ADDITIONAL_METADATA>', output: '', expectEmpty: true, why: 'a turn carrying only additional metadata has no user prose, so it yields an empty title and the caller tries the next turn'}
+  - {name: antigravity_cli_drops_user_settings_change_alone, operation: generate, harness: antigravity-cli, input: '<USER_SETTINGS_CHANGE>model switched to fast tier</USER_SETTINGS_CHANGE>', output: '', expectEmpty: true, why: 'a settings change notification is harness scaffolding, so a turn containing only that wrapper yields an empty title'}
+  - {name: antigravity_cli_drops_user_settings_change_then_prose, operation: generate, harness: antigravity-cli, input: "<USER_SETTINGS_CHANGE>model switched to fast tier</USER_SETTINGS_CHANGE>\nReview the failing test", output: 'Review the failing test', why: 'a settings change wrapper before user wording is removed and the prose that follows becomes the title'}
+  - {name: antigravity_cli_drops_attributed_metadata_and_unwraps_attributed_request, operation: generate, harness: antigravity-cli, input: '<ADDITIONAL_METADATA source="runtime">snapshot</ADDITIONAL_METADATA><USER_REQUEST turn="1">Refactor the parser</USER_REQUEST>', output: 'Refactor the parser', why: 'recognized Antigravity CLI wrappers with attributes still clean properly, so attributed blocks neither leak nor stay literal'}
+  - {name: antigravity_cli_redacts_secret_inside_user_request, operation: generate, harness: antigravity-cli, projectPath: /Users/alice/work/app, input: '<ADDITIONAL_METADATA>runtime details</ADDITIONAL_METADATA><USER_REQUEST>Fix /Users/alice/work/app/src/auth.go</USER_REQUEST>', output: 'Fix /<PATH>/app/src/auth.go', categories: [PATH], why: 'sensitive paths inside an unwrapped Antigravity CLI user request are still redacted after wrapper cleanup'}
+  - {name: antigravity_cli_unbalanced_user_request, operation: generate, harness: antigravity-cli, input: '<USER_REQUEST>partial secret payload', errorContains: 'recognized transcript wrapper "USER_REQUEST" is unbalanced', noEchoContains: ['partial secret payload'], why: 'an unbalanced Antigravity CLI user request wrapper fails closed without echoing unchecked payload text'}
+  - {name: antigravity_cli_unbalanced_additional_metadata, operation: generate, harness: antigravity-cli, input: '<ADDITIONAL_METADATA>metadata payload', errorContains: 'recognized transcript wrapper "ADDITIONAL_METADATA" is unbalanced', noEchoContains: ['metadata payload'], why: 'an unbalanced additional metadata wrapper cannot be cleaned deterministically, and the error never echoes its payload'}
+  - {name: antigravity_cli_unbalanced_user_settings_change, operation: generate, harness: antigravity-cli, input: '<USER_SETTINGS_CHANGE>settings payload', errorContains: 'recognized transcript wrapper "USER_SETTINGS_CHANGE" is unbalanced', noEchoContains: ['settings payload'], why: 'an unbalanced user settings change wrapper fails closed without echoing unchecked settings text'}
+  - {name: antigravity_cli_nested_wrappers, operation: generate, harness: antigravity-cli, input: '<USER_REQUEST>outer <ADDITIONAL_METADATA>inner</ADDITIONAL_METADATA></USER_REQUEST>', errorContains: 'is nested', noEchoContains: [outer, inner], why: 'nested Antigravity CLI wrappers cannot be cleaned deterministically, so the pipeline fails without echoing either payload'}
+  - {name: antigravity_cli_crossed_wrappers, operation: generate, harness: antigravity-cli, input: '<USER_REQUEST>outer <USER_SETTINGS_CHANGE>inner</USER_REQUEST></USER_SETTINGS_CHANGE>', errorContains: 'is crossed', noEchoContains: [outer, inner], why: 'crossed Antigravity CLI wrappers fail closed deterministically and echo neither payload'}
+  - {name: claude_preserves_user_request_markup, operation: generate, harness: claude-code, input: '<USER_REQUEST>literal user text</USER_REQUEST>', output: '<USER_REQUEST>literal user text</USER_REQUEST>', why: 'the USER_REQUEST wrapper belongs to Antigravity CLI, so in Claude Code the same text is user prose and stays verbatim'}
+  - {name: cursor_preserves_user_request_markup, operation: generate, harness: cursor, input: '<USER_REQUEST>literal user text</USER_REQUEST>', output: '<USER_REQUEST>literal user text</USER_REQUEST>', why: 'Cursor does not inject the Antigravity CLI wrapper either, so the same text stays verbatim as user prose'}
+  - {name: antigravity_cli_preserves_claude_markup, operation: generate, harness: antigravity-cli, input: '<system-reminder>literal user text</system-reminder>', output: '<system-reminder>literal user text</system-reminder>', why: 'Antigravity CLI does not inject Claude wrappers, so unlisted tags stay verbatim as user prose'}
+  - {name: antigravity_cli_preserves_longer_unlisted_tag_name, operation: generate, harness: antigravity-cli, input: '<USER_REQUESTS>listed prefix only</USER_REQUESTS>', output: '<USER_REQUESTS>listed prefix only</USER_REQUESTS>', why: 'a tag whose name begins with an Antigravity CLI wrapper name is a distinct tag and stays literal'}
+  - {name: antigravity_cli_sanitize_does_not_clean_markup, operation: sanitize, harness: antigravity-cli, input: '<USER_REQUEST>Keep markup</USER_REQUEST>', output: '<USER_REQUEST>Keep markup</USER_REQUEST>', why: 'sanitize never strips harness wrappers because callers passing manual titles own the wording'}
 requiredSimpleTitleNames:
   - claude_strips_markup
   - over_length_cap_code_point_safe
@@ -242,6 +276,11 @@ requiredSimpleTitleNames:
   - simple_skill_body_prefix_is_empty
   - simple_codex_drops_environment_context
   - simple_cursor_keeps_command_markup
+  - simple_antigravity_cli_strips_metadata_and_unwraps_request
+  - simple_antigravity_cli_settings_only_is_empty
+  - simple_antigravity_cli_keeps_literal_path_unredacted
+  - simple_antigravity_cli_unbalanced_wrapper_errors
+  - simple_claude_keeps_user_request_markup
 simpleTitleCases:
   - {name: claude_strips_markup, harness: claude-code, input: '<system-reminder>internal setup notes</system-reminder><user_query>Fix the broken auth flow</user_query>', output: 'Fix the broken auth flow'}
   - {name: over_length_cap_code_point_safe, harness: claude-code, input: '界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界', output: '界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界'}
@@ -254,6 +293,11 @@ simpleTitleCases:
   - {name: simple_skill_body_prefix_is_empty, harness: claude-code, input: "Base directory for this skill: /opt/skills/demo\nUse the bundled reference files.", output: '', expectEmpty: true}
   - {name: simple_codex_drops_environment_context, harness: codex, input: "<environment_context><cwd>/srv/app</cwd></environment_context>Fix the failing build", output: 'Fix the failing build'}
   - {name: simple_cursor_keeps_command_markup, harness: cursor, input: '<command-args>literal user text</command-args>', output: '<command-args>literal user text</command-args>'}
+  - {name: simple_antigravity_cli_strips_metadata_and_unwraps_request, harness: antigravity-cli, input: "<ADDITIONAL_METADATA>workspace state snapshot</ADDITIONAL_METADATA>\n<USER_REQUEST>Fix the broken auth flow</USER_REQUEST>", output: 'Fix the broken auth flow'}
+  - {name: simple_antigravity_cli_settings_only_is_empty, harness: antigravity-cli, input: '<USER_SETTINGS_CHANGE>model switched to fast tier</USER_SETTINGS_CHANGE>', output: '', expectEmpty: true}
+  - {name: simple_antigravity_cli_keeps_literal_path_unredacted, harness: antigravity-cli, input: '<ADDITIONAL_METADATA>runtime</ADDITIONAL_METADATA><USER_REQUEST>Fix /Users/alice/work/app/src/auth.go</USER_REQUEST>', output: 'Fix /Users/alice/work/app/src/auth.go', literalContains: ['/Users/alice/work/app/src/auth.go']}
+  - {name: simple_antigravity_cli_unbalanced_wrapper_errors, harness: antigravity-cli, input: '<USER_REQUEST>partial secret payload', errorContains: 'recognized transcript wrapper "USER_REQUEST" is unbalanced'}
+  - {name: simple_claude_keeps_user_request_markup, harness: claude-code, input: '<USER_REQUEST>literal user text</USER_REQUEST>', output: '<USER_REQUEST>literal user text</USER_REQUEST>'}
 requiredDecoderMutationNames:
   - unknown_field
   - trailing_document
@@ -269,6 +313,9 @@ requiredGenerateFromTurnsNames:
   - only_injected_turns
   - no_turns_at_all
   - nil_receiver_reports_one_skipped_error
+  - antigravity_cli_metadata_then_wrapped_request_turn
+  - antigravity_cli_malformed_turn_then_prose_turn
+  - antigravity_cli_only_metadata_and_settings_turns
 generateFromTurnsCases:
   - {name: caveat_turn_then_prose_turn, harness: claude-code, turns: ["<local-command-caveat>Caveat: The messages below were generated by the user while running local commands.</local-command-caveat>", 'Fix the broken auth flow'], wantIndex: 1, wantText: 'Fix the broken auth flow'}
   - {name: bare_command_turn_then_prose_turn, harness: claude-code, turns: ['<command-name>/effort</command-name>', 'Review the failing test'], wantIndex: 1, wantText: 'Review the failing test'}
@@ -276,6 +323,9 @@ generateFromTurnsCases:
   - {name: only_injected_turns, harness: claude-code, turns: ['<command-name>/effort</command-name>', '<local-command-stdout>total 12 files listed</local-command-stdout>'], wantIndex: -1, wantText: ''}
   - {name: no_turns_at_all, harness: claude-code, turns: [], wantIndex: -1, wantText: ''}
   - {name: nil_receiver_reports_one_skipped_error, harness: claude-code, turns: ['Fix the broken auth flow'], wantIndex: -1, wantText: '', skippedErrorContains: ['title pipeline receiver is nil'], nilReceiver: true}
+  - {name: antigravity_cli_metadata_then_wrapped_request_turn, harness: antigravity-cli, turns: ['<ADDITIONAL_METADATA>workspace state snapshot</ADDITIONAL_METADATA>', '<USER_SETTINGS_CHANGE>model switched to fast tier</USER_SETTINGS_CHANGE>', "<ADDITIONAL_METADATA>snapshot</ADDITIONAL_METADATA>\n<USER_REQUEST>Fix the broken auth flow</USER_REQUEST>"], wantIndex: 2, wantText: 'Fix the broken auth flow'}
+  - {name: antigravity_cli_malformed_turn_then_prose_turn, harness: antigravity-cli, turns: ['<USER_REQUEST>partial secret payload', '<USER_REQUEST>Review the failing test</USER_REQUEST>'], wantIndex: 1, wantText: 'Review the failing test', skippedErrorContains: ['recognized transcript wrapper "USER_REQUEST" is unbalanced'], noEchoContains: ['partial secret payload']}
+  - {name: antigravity_cli_only_metadata_and_settings_turns, harness: antigravity-cli, turns: ['<ADDITIONAL_METADATA>workspace state snapshot</ADDITIONAL_METADATA>', '<USER_SETTINGS_CHANGE>model switched to fast tier</USER_SETTINGS_CHANGE>'], wantIndex: -1, wantText: ''}
 wrapperTables:
   - harness: claude-code
     wholeTurnPrefixes: ['Base directory for this skill:', 'Another Claude session sent a message:', '[Request interrupted by user']
@@ -298,6 +348,19 @@ wrapperTables:
   - {harness: gemini-cli, wrappers: []}
   - {harness: antigravity, wrappers: []}
   - {harness: strike, wrappers: []}
+  - {harness: pi, wrappers: []}
+  - {harness: grok-build, wrappers: []}
+  - {harness: devin-desktop, wrappers: []}
+  - {harness: cline, wrappers: []}
+  - {harness: kiro, wrappers: []}
+  - {harness: kiro-cli, wrappers: []}
+  - {harness: kiro-crew, wrappers: []}
+  - harness: antigravity-cli
+    wrappers:
+      - {name: ADDITIONAL_METADATA, action: drop}
+      - {name: USER_SETTINGS_CHANGE, action: drop}
+      - {name: USER_REQUEST, action: unwrap}
+  - {harness: antigravity-ide, wrappers: []}
 requiredPolicyCompilationNames:
   - prefix_only_harness_cleans_injected_turn
   - prefix_only_harness_keeps_user_prose
