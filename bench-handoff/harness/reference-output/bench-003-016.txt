@@ -1,0 +1,82 @@
+=== RUN   TestZZBreakdown
+CORPUS calls=94243 bytes=19540218 unique_inputs=7846 p50=11 p90=1050 p99=1750 max=1872
+BYTES_BY_LEN <=256:1263292 <=4K:18276926 <=64K:0 <=1M:0 >1M:0
+WHOLE RedactText 19.096s  (1.02 MB/s)
+DETECT_SUM 10.838s over 53 active rules
+DETECT aws_secret_key                  1.432s   7.5% hits=0
+DETECT discord_bot_token               0.805s   4.2% hits=0
+DETECT phone_us                        0.722s   3.8% hits=0
+DETECT claude_project_slug             0.676s   3.5% hits=0
+DETECT artifactory_api_token           0.547s   2.9% hits=0
+DETECT basic_auth                      0.546s   2.9% hits=0
+DETECT artifactory_password            0.536s   2.8% hits=0
+DETECT telegram_bot_token              0.532s   2.8% hits=0
+DETECT email                           0.451s   2.4% hits=280
+DETECT docker_image_ref                0.375s   2.0% hits=0
+DETECT private_key_block               0.362s   1.9% hits=136
+DETECT bearer_token                    0.351s   1.8% hits=140
+DETECT ip_address                      0.343s   1.8% hits=0
+DETECT windows_home_path_spaced        0.339s   1.8% hits=0
+DETECT windows_home_path               0.336s   1.8% hits=0
+DETECT mailchimp_api_key               0.321s   1.7% hits=0
+DETECT slack_webhook_url               0.320s   1.7% hits=0
+DETECT access_code                     0.305s   1.6% hits=0
+DETECT generic_api_key                 0.299s   1.6% hits=0
+DETECT slack_token                     0.298s   1.6% hits=0
+DETECT credit_card                     0.296s   1.5% hits=0
+DETECT ssn                             0.283s   1.5% hits=136
+DETECT stripe_key                      0.216s   1.1% hits=0
+DETECT gitlab_runner_registration      0.014s   0.1% hits=0
+DETECT github_actions_repo             0.013s   0.1% hits=0
+DETECT npm_auth_token                  0.008s   0.0% hits=0
+DETECT unix_home_path                  0.006s   0.0% hits=9
+DETECT peasant_host_slug               0.006s   0.0% hits=0
+DETECT basic_auth_uri                  0.006s   0.0% hits=140
+DETECT gitlab_pat                      0.006s   0.0% hits=0
+DETECT ghcr_image_ref                  0.005s   0.0% hits=0
+DETECT aws_access_key                  0.005s   0.0% hits=148
+DETECT anthropic_key                   0.005s   0.0% hits=165
+DETECT openai_key                      0.005s   0.0% hits=0
+DETECT gitlab_ci_project               0.005s   0.0% hits=0
+DETECT jwt_token                       0.005s   0.0% hits=0
+DETECT go_import_path                  0.005s   0.0% hits=0
+DETECT unix_home_path_spaced           0.005s   0.0% hits=0
+DETECT azure_storage_key               0.005s   0.0% hits=0
+DETECT twilio_key                      0.004s   0.0% hits=0
+DETECT pypi_api_token                  0.004s   0.0% hits=0
+DETECT twilio_auth_token               0.004s   0.0% hits=0
+DETECT gitlab_cicd                     0.004s   0.0% hits=0
+DETECT npm_repo_url                    0.004s   0.0% hits=0
+DETECT go_module_path                  0.003s   0.0% hits=0
+DETECT pypi_test_token                 0.003s   0.0% hits=0
+DETECT gitlab_incoming_mail            0.003s   0.0% hits=0
+DETECT sendgrid_key                    0.003s   0.0% hits=0
+DETECT gitlab_oauth_secret             0.003s   0.0% hits=0
+DETECT github_pat                      0.002s   0.0% hits=140
+DETECT square_oauth_secret             0.002s   0.0% hits=0
+DETECT gitlab_trigger                  0.002s   0.0% hits=0
+DETECT gitlab_agent                    0.002s   0.0% hits=0
+RESIDUE_SUM 7.210s over 50 rules
+RESIDUE residue_phone                         0.792s   4.1% hits=0
+RESIDUE residue_discord_bot_token             0.788s   4.1% hits=0
+RESIDUE residue_basic_auth                    0.667s   3.5% hits=0
+RESIDUE residue_base64_long                   0.491s   2.6% hits=215
+RESIDUE residue_email                         0.485s   2.5% hits=280
+RESIDUE residue_git_branch_output             0.380s   2.0% hits=0
+RESIDUE residue_generic_api_key               0.379s   2.0% hits=0
+RESIDUE residue_docker_image_ref              0.372s   1.9% hits=0
+RESIDUE residue_broad_api_key                 0.362s   1.9% hits=372
+RESIDUE residue_mailchimp_api_key             0.329s   1.7% hits=0
+RESIDUE residue_windows_path                  0.304s   1.6% hits=0
+RESIDUE residue_bearer_token                  0.302s   1.6% hits=140
+RESIDUE residue_telegram_bot_token            0.295s   1.5% hits=0
+RESIDUE residue_credit_card                   0.289s   1.5% hits=0
+RESIDUE residue_ip_address                    0.286s   1.5% hits=0
+RESIDUE_SCAN_ON_OUTPUT 7.097s warnings=884
+REPORT_WARNINGS_ACCUMULATED 1768 (after 2 passes)
+EXP_A no_residue 11.391s (59.6% of whole)
+IDEMPOTENCE non_fixed_points=0 of 94243
+EXP_C parallel_8 2.694s (7.09x)
+--- PASS: TestZZBreakdown (95.56s)
+PASS
+ok  	github.com/peasant-labs/redact	95.582s

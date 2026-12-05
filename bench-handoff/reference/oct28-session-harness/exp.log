@@ -1,0 +1,24 @@
+LOCALPROF peak_heapinuse=51732480 total_alloc=2181248360 mallocs=10002756 numgc=143 gomaxprocs=8
+RTIME 003-10mb/fixnone/1 wall=19.114 user=19.69 sys=0.39 rss_kb=118164 exit=0
+LOCALPROF peak_heapinuse=56254464 total_alloc=2162334672 mallocs=9843344 numgc=143 gomaxprocs=8
+RTIME 003-10mb/fixnores/1 wall=12.349 user=12.86 sys=0.46 rss_kb=117800 exit=0
+LOCALPROF peak_heapinuse=47521792 total_alloc=2138794616 mallocs=9912735 numgc=140 gomaxprocs=8
+RTIME 003-10mb/fixmemo/1 wall=5.785 user=6.33 sys=0.33 rss_kb=116536 exit=0
+LOCALPROF peak_heapinuse=51298304 total_alloc=2117010856 mallocs=9842879 numgc=142 gomaxprocs=8
+RTIME 003-10mb/fixboth/1 wall=4.458 user=5.06 sys=0.29 rss_kb=120952 exit=0
+LOCALPROF peak_heapinuse=49709056 total_alloc=2094766976 mallocs=9858407 numgc=124 gomaxprocs=8
+RTIME 003-10mb/fixcache/1 wall=4.829 user=5.34 sys=0.34 rss_kb=115904 exit=0
+LOCALPROF peak_heapinuse=53772288 total_alloc=2094421384 mallocs=9829884 numgc=126 gomaxprocs=8
+RTIME 003-10mb/fixcachenores/1 wall=3.774 user=4.30 sys=0.23 rss_kb=115892 exit=0
+LOCALPROF peak_heapinuse=12722176 total_alloc=24934720 mallocs=223858 numgc=3 gomaxprocs=8
+RTIME 001-9kb-e2e/rmain/1 wall=0.089 user=0.08 sys=0.03 rss_kb=59116 exit=0
+LOCALPROF peak_heapinuse=23863296 total_alloc=316743112 mallocs=2388147 numgc=31 gomaxprocs=8
+RTIME 002-1mb/rmain/1 wall=1.711 user=1.80 sys=0.06 rss_kb=73084 exit=0
+LOCALPROF peak_heapinuse=53698560 total_alloc=2193254928 mallocs=10002650 numgc=143 gomaxprocs=8
+RTIME 003-10mb/rmain/1 wall=18.865 user=19.40 sys=0.35 rss_kb=118320 exit=0
+LOCALPROF peak_heapinuse=245227520 total_alloc=17314427312 mallocs=35277112 numgc=559 gomaxprocs=8
+RTIME 004-100mb/fixboth/1 wall=35.767 user=37.32 sys=3.52 rss_kb=358832 exit=0
+LOCALPROF peak_heapinuse=276979712 total_alloc=16892196376 mallocs=35161812 numgc=347 gomaxprocs=8
+RTIME 004-100mb/fixcachenores/1 wall=25.860 user=26.77 sys=2.50 rss_kb=359376 exit=0
+LOCALPROF peak_heapinuse=270942208 total_alloc=17327798712 mallocs=40775909 numgc=502 gomaxprocs=8
+RTIME 004-100mb/rmain/1 wall=232.403 user=233.23 sys=4.04 rss_kb=357060 exit=0

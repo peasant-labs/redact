@@ -1,0 +1,48 @@
+=== RUN   TestZZEngineBreakdown
+ENGINE_DETECT_SUM 2.512s over 66 active rules identity=go-re2
+ENGINE_DETECT credit_card                     0.082s hits=0
+ENGINE_DETECT discord_bot_token               0.074s hits=0
+ENGINE_DETECT docker_image_ref                0.071s hits=0
+ENGINE_DETECT ssn                             0.070s hits=136
+ENGINE_DETECT email                           0.069s hits=280
+ENGINE_DETECT artifactory_api_token           0.067s hits=0
+ENGINE_DETECT aws_secret_key                  0.066s hits=0
+ENGINE_DETECT url_query_secret                0.065s hits=0
+ENGINE_DETECT access_code                     0.065s hits=0
+ENGINE_DETECT jwk_private_member              0.065s hits=0
+ENGINE_DETECT mailchimp_api_key               0.065s hits=0
+ENGINE_DETECT artifactory_password            0.065s hits=0
+ENGINE_DETECT telegram_bot_token              0.065s hits=0
+ENGINE_DETECT ip_address                      0.065s hits=0
+ENGINE_DETECT key_name_secret                 0.064s hits=0
+ENGINE_DETECT claude_project_slug             0.063s hits=0
+ENGINE_DETECT private_key_block               0.063s hits=136
+ENGINE_DETECT basic_auth                      0.063s hits=0
+ENGINE_DETECT phone_us                        0.063s hits=0
+ENGINE_DETECT stripe_key                      0.063s hits=0
+ENGINE_DETECT cookie_header                   0.063s hits=0
+ENGINE_DETECT bearer_token                    0.033s hits=140
+ENGINE_DETECT basic_auth_uri                  0.023s hits=140
+ENGINE_DETECT aws_access_key                  0.023s hits=148
+ENGINE_DETECT anthropic_key                   0.023s hits=165
+ENGINE_DETECT unix_home_path                  0.023s hits=9
+ENGINE_DETECT github_pat                      0.022s hits=140
+ENGINE_RESIDUE_SUM 1.989s over 56 rules
+ENGINE_RESIDUE residue_discord_bot_token             0.080s hits=0
+ENGINE_RESIDUE residue_docker_image_ref              0.074s hits=0
+ENGINE_RESIDUE residue_git_branch_output             0.071s hits=0
+ENGINE_RESIDUE residue_phone                         0.069s hits=0
+ENGINE_RESIDUE residue_email                         0.069s hits=280
+ENGINE_RESIDUE residue_broad_api_key                 0.068s hits=372
+ENGINE_RESIDUE residue_telegram_bot_token            0.067s hits=0
+ENGINE_RESIDUE residue_mailchimp_api_key             0.065s hits=0
+ENGINE_RESIDUE residue_basic_auth                    0.064s hits=0
+ENGINE_RESIDUE residue_credit_card                   0.064s hits=0
+ENGINE_RESIDUE residue_ip_address                    0.064s hits=0
+ENGINE_RESIDUE residue_hex_long                      0.064s hits=9
+ENGINE_RESIDUE residue_base64_long                   0.064s hits=215
+ENGINE_RESIDUE residue_ssn                           0.064s hits=136
+ENGINE_RESIDUE residue_bearer_token                  0.041s hits=140
+--- PASS: TestZZEngineBreakdown (4.56s)
+PASS
+ok  	github.com/peasant-labs/redact	4.579s

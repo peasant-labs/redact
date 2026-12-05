@@ -1,0 +1,71 @@
+diff --git a/redactor.go b/redactor.go
+index d31fcb1..2b054e9 100644
+--- a/redactor.go
++++ b/redactor.go
+@@ -177,7 +177,7 @@ func newRedactorWithEngine(e engine, level RedactionLevel, userPatterns []UserPa
+ 		report:              RedactionReport{Counts: make(map[string]int)},
+ 		categories:          make(map[string]bool),
+ 		astAnonymizer:       anon,
+-		residueDetector:     &DefaultResidueDetector{patterns: patterns, scans: scans},
++		residueDetector:     zzResidue(&DefaultResidueDetector{patterns: patterns, scans: scans}),
+ 		userRules:           userRules,
+ 		configuredRuleCount: configuredRuleCount,
+ 		scannerConfig:       cfg,
+@@ -514,7 +514,7 @@ func maskCodeBlocks(s string) string {
+ //
+ // input must be valid UTF-8; see the package input contract.
+ func (r *DefaultRedactor) RedactText(input string) (output string) {
+-	return r.redactText(input, nil)
++	return zzRedactText(r, input)
+ }
+ 
+ func (r *DefaultRedactor) redactText(input string, call *observationCall) (output string) {
+diff --git a/zz_fix.go b/zz_fix.go
+new file mode 100644
+index 0000000..6423b82
+--- /dev/null
++++ b/zz_fix.go
+@@ -0,0 +1,43 @@
++package redact
++
++import (
++	"crypto/sha256"
++	"os"
++	"sync"
++)
++
++var zzNoResidue = os.Getenv("REDACT_NORESIDUE") == "1"
++var zzMemo = os.Getenv("REDACT_MEMO") != ""
++var zzCache = os.Getenv("REDACT_MEMO") == "2"
++var zzOut sync.Map    // input hash -> output (MEMO=2)
++var zzFixed sync.Map  // sha256 of strings known to be fixed points (outputs of a prior pass)
++
++func zzResidue(built ResidueDetector) ResidueDetector {
++	if zzNoResidue {
++		return nil
++	}
++	return built
++}
++
++// zzRedactText is the 2026-10-28 ablation wrapper, adapted to call the current
++// inner redactText path (observation call remains nil, same as RedactText).
++func zzRedactText(r *DefaultRedactor, input string) string {
++	if !zzMemo || len(input) < 64 {
++		return r.redactText(input, nil)
++	}
++	h := sha256.Sum256([]byte(input))
++	if _, ok := zzFixed.Load(h); ok {
++		return input
++	}
++	if zzCache {
++		if v, ok := zzOut.Load(h); ok {
++			return v.(string)
++		}
++	}
++	out := r.redactText(input, nil)
++	if zzCache {
++		zzOut.Store(h, out)
++	}
++	zzFixed.Store(sha256.Sum256([]byte(out)), struct{}{})
++	return out
++}

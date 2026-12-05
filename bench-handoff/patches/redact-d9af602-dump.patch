@@ -1,0 +1,51 @@
+diff --git a/redactor.go b/redactor.go
+index e29eec5..bd693c1 100644
+--- a/redactor.go
++++ b/redactor.go
+@@ -476,6 +476,7 @@ func maskCodeBlocks(s string) string {
+ //
+ // Thread-safe. Fail-closed: panics are recovered and maximum-level rules are applied.
+ func (r *DefaultRedactor) RedactText(input string) (output string) {
++	zzDump(input)
+ 	defer func() {
+ 		if rec := recover(); rec != nil {
+ 			// Fail-closed: apply maximum redaction as fallback.
+diff --git a/zz_dump.go b/zz_dump.go
+new file mode 100644
+index 0000000..7e9a3f3
+--- /dev/null
++++ b/zz_dump.go
+@@ -0,0 +1,33 @@
++package redact
++
++import (
++	"encoding/binary"
++	"os"
++	"sync"
++)
++
++var zzDumpOnce sync.Once
++var zzDumpMu sync.Mutex
++var zzDumpFile *os.File
++
++func zzDump(input string) {
++	p := os.Getenv("REDACT_DUMP")
++	if p == "" {
++		return
++	}
++	zzDumpOnce.Do(func() {
++		f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
++		if err == nil {
++			zzDumpFile = f
++		}
++	})
++	if zzDumpFile == nil {
++		return
++	}
++	zzDumpMu.Lock()
++	defer zzDumpMu.Unlock()
++	var hdr [4]byte
++	binary.LittleEndian.PutUint32(hdr[:], uint32(len(input)))
++	_, _ = zzDumpFile.Write(hdr[:])
++	_, _ = zzDumpFile.Write([]byte(input))
++}

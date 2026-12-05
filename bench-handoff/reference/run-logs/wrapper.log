@@ -1,0 +1,311 @@
+START 2026-11-29T11:48:24-07:00 (2026-11-29 11:48:24 MST)
+peasant=be2bc57ff7fffc89303c05acc34a29cce1548d52
+redact016=d9af602447149933eb6aefdcc0d8a352c5c6e07d
+redact68=3e704b55b4f572210ec76465378a6bfe3fffed46
+go=go version go1.27.3 linux/amd64 nproc=8
+======= HARVEST 001-9kb-e2e 2026-11-29T11:48:24-07:00 =======
+RTIME harvest wall=0.219 user=0.24 sys=0.11 rss_kb=71796 exit=0
+total 1072
+drwx------ 3 box box    4096 Nov 29 11:48 .
+drwxr-xr-x 3 box box    4096 Nov 29 11:48 ..
+drwx------ 6 box box    4096 Nov 29 11:48 peasant-sync
+-rw-r--r-- 1 box box 1085440 Nov 29 11:48 peasant.db
+HARVEST_OK 001-9kb-e2e
+======= HARVEST 002-1mb 2026-11-29T11:48:25-07:00 =======
+warning: session 00000000-0000-4533-9faf-0721668c512f stored-content recovery: capture cursor session 00000000-0000-4533-9faf-0721668c512f at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0000-4534-bde6-80dae5d6cd44 stored-content recovery: capture cursor session 00000000-0000-4534-bde6-80dae5d6cd44 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0000-4535-9c1d-fa9465214959 stored-content recovery: capture cursor session 00000000-0000-4535-9c1d-fa9465214959 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0000-4536-ba55-744de46bc56e stored-content recovery: capture cursor session 00000000-0000-4536-ba55-744de46bc56e at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+RTIME harvest wall=0.866 user=1.18 sys=0.50 rss_kb=308780 exit=0
+total 4908
+drwx------ 3 box box    4096 Nov 29 11:48 .
+drwxr-xr-x 3 box box    4096 Nov 29 11:48 ..
+drwx------ 6 box box    4096 Nov 29 11:48 peasant-sync
+-rw-r--r-- 1 box box 5013504 Nov 29 11:48 peasant.db
+HARVEST_OK 002-1mb
+======= HARVEST 003-10mb 2026-11-29T11:48:25-07:00 =======
+warning: session 00000000-0000-4a72-a9f7-c2f4c496735a stored-content recovery: capture cursor session 00000000-0000-4a72-a9f7-c2f4c496735a at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0000-4a73-882f-3cae43e0ef6f stored-content recovery: capture cursor session 00000000-0000-4a73-882f-3cae43e0ef6f at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0000-4a74-a666-b667c32b6b84 stored-content recovery: capture cursor session 00000000-0000-4a74-a666-b667c32b6b84 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0000-4a75-849e-30214275e799 stored-content recovery: capture cursor session 00000000-0000-4a75-849e-30214275e799 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+RTIME harvest wall=6.496 user=5.18 sys=4.53 rss_kb=4034928 exit=0
+total 32356
+drwx------ 3 box box     4096 Nov 29 11:48 .
+drwxr-xr-x 3 box box     4096 Nov 29 11:48 ..
+drwx------ 6 box box     4096 Nov 29 11:48 peasant-sync
+-rw-r--r-- 1 box box 33120256 Nov 29 11:48 peasant.db
+HARVEST_OK 003-10mb
+======= HARVEST 004-100mb 2026-11-29T11:48:32-07:00 =======
+warning: session 00000000-0001-4fb2-9277-f881a1eb119a stored-content recovery: capture cursor session 00000000-0001-4fb2-9277-f881a1eb119a at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0001-4fb3-b0af-723b21358daf stored-content recovery: capture cursor session 00000000-0001-4fb3-b0af-723b21358daf at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0001-4fb4-8ee6-ebf4a08009c4 stored-content recovery: capture cursor session 00000000-0001-4fb4-8ee6-ebf4a08009c4 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0001-4fb5-ad1e-65ae1fca85d9 stored-content recovery: capture cursor session 00000000-0001-4fb5-ad1e-65ae1fca85d9 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+RTIME harvest wall=17.747 user=31.08 sys=4.85 rss_kb=1317536 exit=0
+total 275456
+drwx------ 3 box box      4096 Nov 29 11:48 .
+drwxr-xr-x 3 box box      4096 Nov 29 11:48 ..
+drwx------ 6 box box      4096 Nov 29 11:48 peasant-sync
+-rw-r--r-- 1 box box 282050560 Nov 29 11:48 peasant.db
+HARVEST_OK 004-100mb
+======= PUSH 001-9kb-e2e/016/1 2026-11-29T11:48:50-07:00 =======
+  redaction.apply              total=14.0ms     34.1% of run time
+LOCALPROF peak_heapinuse=12812288 total_alloc=24771232 mallocs=223697 numgc=3 gomaxprocs=8
+RTIME 001-9kb-e2e/016/1 wall=0.117 user=0.08 sys=0.03 rss_kb=57380 exit=0
+  push.session.redact          total=4.0ms       9.8% of run time
+LOCALPROF peak_heapinuse=12812288 total_alloc=24771232 mallocs=223697 numgc=3 gomaxprocs=8
+RTIME 001-9kb-e2e/016/1 wall=0.117 user=0.08 sys=0.03 rss_kb=57380 exit=0
+OK 001-9kb-e2e/016/1
+======= PUSH 001-9kb-e2e/016/2 2026-11-29T11:48:51-07:00 =======
+  redaction.apply              total=16.0ms     36.4% of run time
+LOCALPROF peak_heapinuse=12181504 total_alloc=24678720 mallocs=223522 numgc=3 gomaxprocs=8
+RTIME 001-9kb-e2e/016/2 wall=0.083 user=0.09 sys=0.02 rss_kb=57068 exit=0
+  push.session.redact          total=4.0ms       9.1% of run time
+LOCALPROF peak_heapinuse=12181504 total_alloc=24678720 mallocs=223522 numgc=3 gomaxprocs=8
+RTIME 001-9kb-e2e/016/2 wall=0.083 user=0.09 sys=0.02 rss_kb=57068 exit=0
+OK 001-9kb-e2e/016/2
+======= PUSH 001-9kb-e2e/016/3 2026-11-29T11:48:51-07:00 =======
+  redaction.apply              total=13.0ms     31.7% of run time
+LOCALPROF peak_heapinuse=12754944 total_alloc=25080560 mallocs=223940 numgc=3 gomaxprocs=8
+RTIME 001-9kb-e2e/016/3 wall=0.082 user=0.08 sys=0.02 rss_kb=57004 exit=0
+  push.session.redact          total=5.0ms      12.2% of run time
+LOCALPROF peak_heapinuse=12754944 total_alloc=25080560 mallocs=223940 numgc=3 gomaxprocs=8
+RTIME 001-9kb-e2e/016/3 wall=0.082 user=0.08 sys=0.02 rss_kb=57004 exit=0
+OK 001-9kb-e2e/016/3
+======= PUSH 001-9kb-e2e/pr68/1 2026-11-29T11:48:51-07:00 =======
+  redaction.apply              total=24.0ms     45.3% of run time
+LOCALPROF peak_heapinuse=17006592 total_alloc=32077024 mallocs=307081 numgc=4 gomaxprocs=8
+RTIME 001-9kb-e2e/pr68/1 wall=0.127 user=0.13 sys=0.02 rss_kb=63312 exit=0
+  push.session.redact          total=5.0ms       9.4% of run time
+LOCALPROF peak_heapinuse=17006592 total_alloc=32077024 mallocs=307081 numgc=4 gomaxprocs=8
+RTIME 001-9kb-e2e/pr68/1 wall=0.127 user=0.13 sys=0.02 rss_kb=63312 exit=0
+OK 001-9kb-e2e/pr68/1
+======= PUSH 001-9kb-e2e/pr68/2 2026-11-29T11:48:51-07:00 =======
+  redaction.apply              total=31.0ms     49.2% of run time
+LOCALPROF peak_heapinuse=14712832 total_alloc=32011296 mallocs=306286 numgc=4 gomaxprocs=8
+RTIME 001-9kb-e2e/pr68/2 wall=0.133 user=0.14 sys=0.02 rss_kb=64324 exit=0
+  push.session.load            total=7.0ms      11.1% of run time
+LOCALPROF peak_heapinuse=14712832 total_alloc=32011296 mallocs=306286 numgc=4 gomaxprocs=8
+RTIME 001-9kb-e2e/pr68/2 wall=0.133 user=0.14 sys=0.02 rss_kb=64324 exit=0
+OK 001-9kb-e2e/pr68/2
+======= PUSH 001-9kb-e2e/pr68/3 2026-11-29T11:48:51-07:00 =======
+  redaction.apply              total=23.0ms     45.1% of run time
+LOCALPROF peak_heapinuse=17276928 total_alloc=32948344 mallocs=307341 numgc=4 gomaxprocs=8
+RTIME 001-9kb-e2e/pr68/3 wall=0.126 user=0.12 sys=0.04 rss_kb=64916 exit=0
+  push.session.redact          total=5.0ms       9.8% of run time
+LOCALPROF peak_heapinuse=17276928 total_alloc=32948344 mallocs=307341 numgc=4 gomaxprocs=8
+RTIME 001-9kb-e2e/pr68/3 wall=0.126 user=0.12 sys=0.04 rss_kb=64916 exit=0
+OK 001-9kb-e2e/pr68/3
+======= PUSH 002-1mb/016/1 2026-11-29T11:48:51-07:00 =======
+  redaction.apply              total=1595.0ms   81.8% of run time
+LOCALPROF peak_heapinuse=20348928 total_alloc=315826296 mallocs=2381041 numgc=30 gomaxprocs=8
+RTIME 002-1mb/016/1 wall=1.994 user=2.15 sys=0.04 rss_kb=68892 exit=0
+  push.session.load            total=117.0ms     6.0% of run time
+LOCALPROF peak_heapinuse=20348928 total_alloc=315826296 mallocs=2381041 numgc=30 gomaxprocs=8
+RTIME 002-1mb/016/1 wall=1.994 user=2.15 sys=0.04 rss_kb=68892 exit=0
+OK 002-1mb/016/1
+======= PUSH 002-1mb/016/2 2026-11-29T11:48:53-07:00 =======
+  redaction.apply              total=1575.0ms   79.9% of run time
+LOCALPROF peak_heapinuse=21831680 total_alloc=315682456 mallocs=2382564 numgc=30 gomaxprocs=8
+RTIME 002-1mb/016/2 wall=2.017 user=2.13 sys=0.13 rss_kb=68528 exit=0
+  push.session.load            total=162.0ms     8.2% of run time
+LOCALPROF peak_heapinuse=21831680 total_alloc=315682456 mallocs=2382564 numgc=30 gomaxprocs=8
+RTIME 002-1mb/016/2 wall=2.017 user=2.13 sys=0.13 rss_kb=68528 exit=0
+OK 002-1mb/016/2
+======= PUSH 002-1mb/016/3 2026-11-29T11:48:55-07:00 =======
+  redaction.apply              total=1539.0ms   82.3% of run time
+LOCALPROF peak_heapinuse=22036480 total_alloc=314467736 mallocs=2384132 numgc=30 gomaxprocs=8
+RTIME 002-1mb/016/3 wall=1.917 user=2.05 sys=0.04 rss_kb=69688 exit=0
+  push.session.load            total=107.0ms     5.7% of run time
+LOCALPROF peak_heapinuse=22036480 total_alloc=314467736 mallocs=2384132 numgc=30 gomaxprocs=8
+RTIME 002-1mb/016/3 wall=1.917 user=2.05 sys=0.04 rss_kb=69688 exit=0
+OK 002-1mb/016/3
+======= PUSH 002-1mb/pr68/1 2026-11-29T11:48:57-07:00 =======
+  redaction.apply              total=949.0ms    73.8% of run time
+LOCALPROF peak_heapinuse=23257088 total_alloc=509921352 mallocs=4893846 numgc=46 gomaxprocs=8
+RTIME 002-1mb/pr68/1 wall=1.359 user=1.55 sys=0.16 rss_kb=74648 exit=0
+  push.session.load            total=112.0ms     8.7% of run time
+LOCALPROF peak_heapinuse=23257088 total_alloc=509921352 mallocs=4893846 numgc=46 gomaxprocs=8
+RTIME 002-1mb/pr68/1 wall=1.359 user=1.55 sys=0.16 rss_kb=74648 exit=0
+OK 002-1mb/pr68/1
+======= PUSH 002-1mb/pr68/2 2026-11-29T11:48:59-07:00 =======
+  redaction.apply              total=984.0ms    75.1% of run time
+LOCALPROF peak_heapinuse=21856256 total_alloc=509006616 mallocs=4892143 numgc=47 gomaxprocs=8
+RTIME 002-1mb/pr68/2 wall=1.424 user=1.60 sys=0.33 rss_kb=75908 exit=0
+  push.session.load            total=110.0ms     8.4% of run time
+LOCALPROF peak_heapinuse=21856256 total_alloc=509006616 mallocs=4892143 numgc=47 gomaxprocs=8
+RTIME 002-1mb/pr68/2 wall=1.424 user=1.60 sys=0.33 rss_kb=75908 exit=0
+OK 002-1mb/pr68/2
+======= PUSH 002-1mb/pr68/3 2026-11-29T11:49:00-07:00 =======
+  redaction.apply              total=966.0ms    75.1% of run time
+LOCALPROF peak_heapinuse=22347776 total_alloc=508553664 mallocs=4891521 numgc=46 gomaxprocs=8
+RTIME 002-1mb/pr68/3 wall=1.376 user=1.53 sys=0.13 rss_kb=75820 exit=0
+  push.session.load            total=111.0ms     8.6% of run time
+LOCALPROF peak_heapinuse=22347776 total_alloc=508553664 mallocs=4891521 numgc=46 gomaxprocs=8
+RTIME 002-1mb/pr68/3 wall=1.376 user=1.53 sys=0.13 rss_kb=75820 exit=0
+OK 002-1mb/pr68/3
+======= PUSH 003-10mb/016/1 2026-11-29T11:49:02-07:00 =======
+  redaction.apply              total=19104.0ms  89.1% of run time
+LOCALPROF peak_heapinuse=57556992 total_alloc=2191350576 mallocs=10007778 numgc=148 gomaxprocs=8
+RTIME 003-10mb/016/1 wall=21.490 user=22.12 sys=0.43 rss_kb=109260 exit=0
+  push.session.load            total=754.0ms     3.5% of run time
+LOCALPROF peak_heapinuse=57556992 total_alloc=2191350576 mallocs=10007778 numgc=148 gomaxprocs=8
+RTIME 003-10mb/016/1 wall=21.490 user=22.12 sys=0.43 rss_kb=109260 exit=0
+OK 003-10mb/016/1
+======= PUSH 003-10mb/016/2 2026-11-29T11:49:23-07:00 =======
+  redaction.apply              total=20132.0ms  88.9% of run time
+LOCALPROF peak_heapinuse=52330496 total_alloc=2181685288 mallocs=10001379 numgc=142 gomaxprocs=8
+RTIME 003-10mb/016/2 wall=22.698 user=23.32 sys=0.60 rss_kb=116768 exit=0
+  push.session.load            total=802.0ms     3.5% of run time
+LOCALPROF peak_heapinuse=52330496 total_alloc=2181685288 mallocs=10001379 numgc=142 gomaxprocs=8
+RTIME 003-10mb/016/2 wall=22.698 user=23.32 sys=0.60 rss_kb=116768 exit=0
+OK 003-10mb/016/2
+======= PUSH 003-10mb/016/3 2026-11-29T11:49:46-07:00 =======
+  redaction.apply              total=19363.0ms  89.0% of run time
+LOCALPROF peak_heapinuse=51617792 total_alloc=2191527400 mallocs=10002042 numgc=147 gomaxprocs=8
+RTIME 003-10mb/016/3 wall=21.821 user=22.45 sys=0.45 rss_kb=107416 exit=0
+  push.session.load            total=780.0ms     3.6% of run time
+LOCALPROF peak_heapinuse=51617792 total_alloc=2191527400 mallocs=10002042 numgc=147 gomaxprocs=8
+RTIME 003-10mb/016/3 wall=21.821 user=22.45 sys=0.45 rss_kb=107416 exit=0
+OK 003-10mb/016/3
+======= PUSH 003-10mb/pr68/1 2026-11-29T11:50:08-07:00 =======
+  redaction.apply              total=6087.0ms   71.4% of run time
+LOCALPROF peak_heapinuse=56991744 total_alloc=3169264056 mallocs=22808160 numgc=205 gomaxprocs=8
+RTIME 003-10mb/pr68/1 wall=8.627 user=9.58 sys=0.56 rss_kb=118576 exit=0
+  push.session.load            total=757.0ms     8.9% of run time
+LOCALPROF peak_heapinuse=56991744 total_alloc=3169264056 mallocs=22808160 numgc=205 gomaxprocs=8
+RTIME 003-10mb/pr68/1 wall=8.627 user=9.58 sys=0.56 rss_kb=118576 exit=0
+OK 003-10mb/pr68/1
+======= PUSH 003-10mb/pr68/2 2026-11-29T11:50:17-07:00 =======
+  redaction.apply              total=6460.0ms   72.3% of run time
+LOCALPROF peak_heapinuse=53985280 total_alloc=3140679064 mallocs=22812026 numgc=205 gomaxprocs=8
+RTIME 003-10mb/pr68/2 wall=9.017 user=10.20 sys=0.43 rss_kb=117376 exit=0
+  push.session.load            total=777.0ms     8.7% of run time
+LOCALPROF peak_heapinuse=53985280 total_alloc=3140679064 mallocs=22812026 numgc=205 gomaxprocs=8
+RTIME 003-10mb/pr68/2 wall=9.017 user=10.20 sys=0.43 rss_kb=117376 exit=0
+OK 003-10mb/pr68/2
+======= PUSH 003-10mb/pr68/3 2026-11-29T11:50:26-07:00 =======
+  redaction.apply              total=5855.0ms   71.1% of run time
+LOCALPROF peak_heapinuse=57090048 total_alloc=3161947424 mallocs=22813211 numgc=202 gomaxprocs=8
+RTIME 003-10mb/pr68/3 wall=8.319 user=9.36 sys=0.44 rss_kb=118928 exit=0
+  push.session.load            total=821.0ms    10.0% of run time
+LOCALPROF peak_heapinuse=57090048 total_alloc=3161947424 mallocs=22813211 numgc=202 gomaxprocs=8
+RTIME 003-10mb/pr68/3 wall=8.319 user=9.36 sys=0.44 rss_kb=118928 exit=0
+OK 003-10mb/pr68/3
+======= PUSH 004-100mb/016/1 2026-11-29T11:50:34-07:00 =======
+  redaction.apply              total=329212.0ms  93.6% of run time
+LOCALPROF peak_heapinuse=257851392 total_alloc=17397182984 mallocs=40767233 numgc=495 gomaxprocs=8
+RTIME 004-100mb/016/1 wall=287.251 user=285.29 sys=7.17 rss_kb=363076 exit=0
+  push.session.load            total=7729.0ms    2.2% of run time
+LOCALPROF peak_heapinuse=257851392 total_alloc=17397182984 mallocs=40767233 numgc=495 gomaxprocs=8
+RTIME 004-100mb/016/1 wall=287.251 user=285.29 sys=7.17 rss_kb=363076 exit=0
+OK 004-100mb/016/1
+======= PUSH 004-100mb/016/2 2026-11-29T11:56:27-07:00 =======
+  redaction.apply              total=263418.0ms  93.0% of run time
+LOCALPROF peak_heapinuse=271171584 total_alloc=17500314288 mallocs=40779394 numgc=506 gomaxprocs=8
+RTIME 004-100mb/016/2 wall=283.423 user=283.85 sys=6.26 rss_kb=385264 exit=0
+  push.session.load            total=5854.0ms    2.1% of run time
+LOCALPROF peak_heapinuse=271171584 total_alloc=17500314288 mallocs=40779394 numgc=506 gomaxprocs=8
+RTIME 004-100mb/016/2 wall=283.423 user=283.85 sys=6.26 rss_kb=385264 exit=0
+OK 004-100mb/016/2
+======= PUSH 004-100mb/016/3 2026-11-29T12:01:11-07:00 =======
+  redaction.apply              total=316760.0ms  93.4% of run time
+LOCALPROF peak_heapinuse=276004864 total_alloc=17479711056 mallocs=40783802 numgc=499 gomaxprocs=8
+RTIME 004-100mb/016/3 wall=285.850 user=283.24 sys=6.36 rss_kb=356088 exit=0
+  push.session.load            total=8117.0ms    2.4% of run time
+LOCALPROF peak_heapinuse=276004864 total_alloc=17479711056 mallocs=40783802 numgc=499 gomaxprocs=8
+RTIME 004-100mb/016/3 wall=285.850 user=283.24 sys=6.36 rss_kb=356088 exit=0
+OK 004-100mb/016/3
+======= PUSH 004-100mb/pr68/1 2026-11-29T12:06:51-07:00 =======
+  redaction.apply              total=43273.0ms  68.7% of run time
+LOCALPROF peak_heapinuse=276447232 total_alloc=20878278608 mallocs=86010472 numgc=650 gomaxprocs=8
+RTIME 004-100mb/pr68/1 wall=63.195 user=65.10 sys=5.62 rss_kb=352748 exit=0
+  push.session.load            total=5779.0ms    9.2% of run time
+LOCALPROF peak_heapinuse=276447232 total_alloc=20878278608 mallocs=86010472 numgc=650 gomaxprocs=8
+RTIME 004-100mb/pr68/1 wall=63.195 user=65.10 sys=5.62 rss_kb=352748 exit=0
+OK 004-100mb/pr68/1
+======= PUSH 004-100mb/pr68/2 2026-11-29T12:07:55-07:00 =======
+  redaction.apply              total=42193.0ms  69.5% of run time
+LOCALPROF peak_heapinuse=275472384 total_alloc=20882848416 mallocs=86020501 numgc=647 gomaxprocs=8
+RTIME 004-100mb/pr68/2 wall=60.876 user=63.27 sys=4.87 rss_kb=378192 exit=0
+  push.session.load            total=5559.0ms    9.2% of run time
+LOCALPROF peak_heapinuse=275472384 total_alloc=20882848416 mallocs=86020501 numgc=647 gomaxprocs=8
+RTIME 004-100mb/pr68/2 wall=60.876 user=63.27 sys=4.87 rss_kb=378192 exit=0
+OK 004-100mb/pr68/2
+======= PUSH 004-100mb/pr68/3 2026-11-29T12:08:57-07:00 =======
+  redaction.apply              total=40804.0ms  70.1% of run time
+LOCALPROF peak_heapinuse=273784832 total_alloc=20874535640 mallocs=85996986 numgc=651 gomaxprocs=8
+RTIME 004-100mb/pr68/3 wall=58.292 user=60.91 sys=3.95 rss_kb=380276 exit=0
+  push.session.load            total=5140.0ms    8.8% of run time
+LOCALPROF peak_heapinuse=273784832 total_alloc=20874535640 mallocs=85996986 numgc=651 gomaxprocs=8
+RTIME 004-100mb/pr68/3 wall=58.292 user=60.91 sys=3.95 rss_kb=380276 exit=0
+OK 004-100mb/pr68/3
+======= FIX MATRIX 2026-11-29T12:09:55-07:00 =======
+======= PUSH 003-10mb/fixnone/1 2026-11-29T12:09:55-07:00 =======
+  redaction.apply              total=6277.0ms   70.4% of run time
+LOCALPROF peak_heapinuse=56680448 total_alloc=3173036880 mallocs=22807429 numgc=203 gomaxprocs=8
+RTIME 003-10mb/fixnone/1 wall=9.246 user=9.77 sys=0.87 rss_kb=118992 exit=0
+  push.session.load            total=876.0ms     9.8% of run time
+LOCALPROF peak_heapinuse=56680448 total_alloc=3173036880 mallocs=22807429 numgc=203 gomaxprocs=8
+RTIME 003-10mb/fixnone/1 wall=9.246 user=9.77 sys=0.87 rss_kb=118992 exit=0
+OK 003-10mb/fixnone/1
+======= PUSH 003-10mb/fixnores/1 2026-11-29T12:10:05-07:00 =======
+  redaction.apply              total=3711.0ms   58.9% of run time
+LOCALPROF peak_heapinuse=53567488 total_alloc=3047163528 mallocs=17352705 numgc=198 gomaxprocs=8
+RTIME 003-10mb/fixnores/1 wall=6.394 user=7.09 sys=0.81 rss_kb=121988 exit=0
+  push.session.load            total=847.0ms    13.4% of run time
+LOCALPROF peak_heapinuse=53567488 total_alloc=3047163528 mallocs=17352705 numgc=198 gomaxprocs=8
+RTIME 003-10mb/fixnores/1 wall=6.394 user=7.09 sys=0.81 rss_kb=121988 exit=0
+OK 003-10mb/fixnores/1
+======= PUSH 003-10mb/fixmemo/1 2026-11-29T12:10:11-07:00 =======
+  redaction.apply              total=5759.0ms   71.5% of run time
+LOCALPROF peak_heapinuse=52346880 total_alloc=3163583024 mallocs=22800425 numgc=205 gomaxprocs=8
+RTIME 003-10mb/fixmemo/1 wall=8.123 user=9.04 sys=0.49 rss_kb=116196 exit=0
+  push.session.load            total=736.0ms     9.1% of run time
+LOCALPROF peak_heapinuse=52346880 total_alloc=3163583024 mallocs=22800425 numgc=205 gomaxprocs=8
+RTIME 003-10mb/fixmemo/1 wall=8.123 user=9.04 sys=0.49 rss_kb=116196 exit=0
+OK 003-10mb/fixmemo/1
+======= PUSH 003-10mb/fixboth/1 2026-11-29T12:10:20-07:00 =======
+  redaction.apply              total=3835.0ms   60.1% of run time
+LOCALPROF peak_heapinuse=58925056 total_alloc=3030234904 mallocs=17345484 numgc=199 gomaxprocs=8
+RTIME 003-10mb/fixboth/1 wall=6.466 user=7.34 sys=0.60 rss_kb=119516 exit=0
+  push.session.load            total=814.0ms    12.8% of run time
+LOCALPROF peak_heapinuse=58925056 total_alloc=3030234904 mallocs=17345484 numgc=199 gomaxprocs=8
+RTIME 003-10mb/fixboth/1 wall=6.466 user=7.34 sys=0.60 rss_kb=119516 exit=0
+OK 003-10mb/fixboth/1
+======= PUSH 003-10mb/fixcache/1 2026-11-29T12:10:26-07:00 =======
+  redaction.apply              total=6430.0ms   71.8% of run time
+LOCALPROF peak_heapinuse=56311808 total_alloc=3173749200 mallocs=22813678 numgc=207 gomaxprocs=8
+RTIME 003-10mb/fixcache/1 wall=9.042 user=10.18 sys=0.42 rss_kb=116316 exit=0
+  push.session.load            total=817.0ms     9.1% of run time
+LOCALPROF peak_heapinuse=56311808 total_alloc=3173749200 mallocs=22813678 numgc=207 gomaxprocs=8
+RTIME 003-10mb/fixcache/1 wall=9.042 user=10.18 sys=0.42 rss_kb=116316 exit=0
+OK 003-10mb/fixcache/1
+======= PUSH 003-10mb/fixcachenores/1 2026-11-29T12:10:35-07:00 =======
+  redaction.apply              total=3587.0ms   59.9% of run time
+LOCALPROF peak_heapinuse=58105856 total_alloc=3050019608 mallocs=17344514 numgc=200 gomaxprocs=8
+RTIME 003-10mb/fixcachenores/1 wall=6.064 user=7.01 sys=0.49 rss_kb=119640 exit=0
+  push.session.load            total=792.0ms    13.2% of run time
+LOCALPROF peak_heapinuse=58105856 total_alloc=3050019608 mallocs=17344514 numgc=200 gomaxprocs=8
+RTIME 003-10mb/fixcachenores/1 wall=6.064 user=7.01 sys=0.49 rss_kb=119640 exit=0
+OK 003-10mb/fixcachenores/1
+======= PUSH 004-100mb/fixboth/1 2026-11-29T12:10:41-07:00 =======
+  redaction.apply              total=24157.0ms  55.9% of run time
+LOCALPROF peak_heapinuse=270254080 total_alloc=20297758576 mallocs=61798382 numgc=673 gomaxprocs=8
+RTIME 004-100mb/fixboth/1 wall=43.277 user=45.10 sys=4.59 rss_kb=350648 exit=0
+  push.session.load            total=5509.0ms   12.8% of run time
+LOCALPROF peak_heapinuse=270254080 total_alloc=20297758576 mallocs=61798382 numgc=673 gomaxprocs=8
+RTIME 004-100mb/fixboth/1 wall=43.277 user=45.10 sys=4.59 rss_kb=350648 exit=0
+OK 004-100mb/fixboth/1
+======= PUSH 004-100mb/fixcachenores/1 2026-11-29T12:11:25-07:00 =======
+  redaction.apply              total=25819.0ms  56.7% of run time
+LOCALPROF peak_heapinuse=260628480 total_alloc=20454593008 mallocs=61796616 numgc=681 gomaxprocs=8
+RTIME 004-100mb/fixcachenores/1 wall=45.603 user=47.34 sys=5.04 rss_kb=358936 exit=0
+  push.session.load            total=5721.0ms   12.6% of run time
+LOCALPROF peak_heapinuse=260628480 total_alloc=20454593008 mallocs=61796616 numgc=681 gomaxprocs=8
+RTIME 004-100mb/fixcachenores/1 wall=45.603 user=47.34 sys=5.04 rss_kb=358936 exit=0
+OK 004-100mb/fixcachenores/1
+======= CORPUS DUMP 003 (untimed, 016-dump) 2026-11-29T12:12:11-07:00 =======
+-rw------- 1 box box 19917190 Nov 29 12:12 /tmp/pr68-vs-pre/dumps/003-redacttext.bin
+DUMP records=94243 bytes=19540218 file=19917190
+SUMMARY push_ok=32 push_fail=0
+END 2026-11-29T12:12:34-07:00 (2026-11-29 12:12:34 MST)

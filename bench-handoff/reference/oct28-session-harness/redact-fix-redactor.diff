@@ -1,0 +1,20 @@
+--- redact-016/redactor.go	2026-09-11 02:14:42.000000000 -0700
++++ redact-fix/redactor.go	2026-10-28 10:51:58.434242701 -0700
+@@ -150,7 +150,7 @@
+ 		report:          RedactionReport{Counts: make(map[string]int)},
+ 		categories:      make(map[string]bool),
+ 		astAnonymizer:   anon,
+-		residueDetector: NewResidueDetector(),
++		residueDetector: zzResidue(),
+ 		userRules:       userRules,
+ 		scannerConfig:   cfg,
+ 	}, nil
+@@ -475,7 +475,7 @@
+ //  4. Residue scan (advisory — appends to Report().Warnings, never modifies content)
+ //
+ // Thread-safe. Fail-closed: panics are recovered and maximum-level rules are applied.
+-func (r *DefaultRedactor) RedactText(input string) (output string) {
++func (r *DefaultRedactor) redactTextInner(input string) (output string) {
+ 	defer func() {
+ 		if rec := recover(); rec != nil {
+ 			// Fail-closed: apply maximum redaction as fallback.

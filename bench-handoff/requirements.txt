@@ -1,0 +1,14 @@
+# Python dependencies for the go-re2 benchmark handoff package.
+#
+# NONE are third-party. Every Python file in this package (harness/rtime, harness/freeze-screen.py,
+# datasets/scripts/generate_bench_datasets.py, datasets/verify_datasets.py, and the inline python in run-*.sh)
+# uses the standard library only (json, re, resource, subprocess, hashlib, csv, uuid, struct, shutil, pathlib).
+#
+# Interpreter used for every recorded run: CPython 3.13.5 (Debian 13), Linux x86_64.
+# Minimum: 3.9+ (generator uses `from __future__ import annotations`, list[dict] hints, f-strings;
+#          harness/rtime uses `resource`, so POSIX only).
+#
+# Optional, NOT needed for any run or check: reports were charted with matplotlib + numpy
+# (report-backups/pr68-vs-pre-20261201/make_charts.py). numpy==2.5.5 is on the box; matplotlib is not
+# installed on the box right now, so its version cannot be pinned from evidence.
+# numpy==2.5.5   # optional, charts only

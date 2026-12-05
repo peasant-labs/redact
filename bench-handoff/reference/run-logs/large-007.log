@@ -1,0 +1,211 @@
+START 2026-11-30T11:05:06-07:00 (2026-11-30 11:05:06 MST)
+peasant=be2bc57ff7fffc89303c05acc34a29cce1548d52
+redact016=d9af602447149933eb6aefdcc0d8a352c5c6e07d
+redact68=3e704b55b4f572210ec76465378a6bfe3fffed46
+go=go version go1.27.3 linux/amd64 nproc=8
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi        10Gi       3.4Gi        42Mi       2.0Gi       5.1Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   19G  110G  15% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= HARVEST 007-2gb 2026-11-30T11:05:06-07:00 =======
+mem before harvest:
+Mem:            15Gi        10Gi       3.4Gi        42Mi       2.0Gi       5.1Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   19G  110G  15% /
+/dev/vdc        128G   19G  110G  15% /
+/dev/vdb        125G  109G   11G  92% /workspace
+warning: session 00000000-0002-4f6a-9a3c-cb5c3f950bb2 stored-content recovery: capture cursor session 00000000-0002-4f6a-9a3c-cb5c3f950bb2 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0002-4f6b-b874-4515bedf87c7 stored-content recovery: capture cursor session 00000000-0002-4f6b-b874-4515bedf87c7 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0002-4f6c-96ab-becf3e2a03dc stored-content recovery: capture cursor session 00000000-0002-4f6c-96ab-becf3e2a03dc at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+warning: session 00000000-0002-4f6d-b4e3-3888bd747ff1 stored-content recovery: capture cursor session 00000000-0002-4f6d-b4e3-3888bd747ff1 at source record 2: tool_result requires tool_use_id and content; complete content was not stored; restore a supported intact transcript and rerun harvest index --force; the prior content and producer evidence were preserved; nothing is served from the database for this session yet; ordinary supported indexing remains eligible
+RTIME harvest wall=569.831 user=1850.51 sys=150.64 rss_kb=4829024 exit=0
+total 4113456
+drwx------ 3 box box       4096 Nov 30 11:14 .
+drwxr-xr-x 3 box box       4096 Nov 30 11:05 ..
+drwx------ 6 box box       4096 Nov 30 11:06 peasant-sync
+-rw-r--r-- 1 box box 4212166656 Nov 30 11:14 peasant.db
+HARVEST_OK 007-2gb
+476:RTIME harvest wall=569.831 user=1850.51 sys=150.64 rss_kb=4829024 exit=0
+14G	/tmp/pr68-vs-pre/runs/007-2gb
+HARVEST_SUMMARY {'New': 197, 'Updated': 0, 'Unchanged': 0, 'Active': 0, 'Errors': 0, 'Indexed': 120, 'Computed': 120, 'ReminedEvidenceRecords': 64}
+HARVEST_SESSION_ROWS 197
+======= PUSH 007-2gb/016/1 2026-11-30T11:14:49-07:00 =======
+Mem:            15Gi       2.8Gi       155Mi        42Mi        13Gi        12Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=14637055.0ms  88.7% of run time
+LOCALPROF peak_heapinuse=1833418752 total_alloc=220935842664 mallocs=241881979 numgc=2484 gomaxprocs=8
+RTIME 007-2gb/016/1 wall=4342.830 user=4250.98 sys=108.08 rss_kb=2067708 exit=0
+  push.session.load            total=1700631.0ms  10.3% of run time
+LOCALPROF peak_heapinuse=1833418752 total_alloc=220935842664 mallocs=241881979 numgc=2484 gomaxprocs=8
+RTIME 007-2gb/016/1 wall=4342.830 user=4250.98 sys=108.08 rss_kb=2067708 exit=0
+OK 007-2gb/016/1
+EXTRACT set=007-2gb variant=016 run=1 wall=4342.830 user=4250.98 sys=108.08 rss_kb=2067708 exit=0 apply_ms=14637055.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+mem/disk after 007-2gb/016/1:
+Mem:            15Gi        12Gi       925Mi        50Mi       2.4Gi       2.9Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= PUSH 007-2gb/016/2 2026-11-30T15:49:47-07:00 =======
+Mem:            15Gi        12Gi       925Mi        50Mi       2.4Gi       2.9Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=12895403.0ms  88.5% of run time
+LOCALPROF peak_heapinuse=1803231232 total_alloc=220383632704 mallocs=241886612 numgc=2464 gomaxprocs=8
+RTIME 007-2gb/016/2 wall=4272.225 user=4186.92 sys=101.06 rss_kb=2252264 exit=0
+  push.session.load            total=147165.0ms   1.0% of run time
+LOCALPROF peak_heapinuse=1803231232 total_alloc=220383632704 mallocs=241886612 numgc=2464 gomaxprocs=8
+RTIME 007-2gb/016/2 wall=4272.225 user=4186.92 sys=101.06 rss_kb=2252264 exit=0
+OK 007-2gb/016/2
+EXTRACT set=007-2gb variant=016 run=2 wall=4272.225 user=4186.92 sys=101.06 rss_kb=2252264 exit=0 apply_ms=12895403.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+mem/disk after 007-2gb/016/2:
+Mem:            15Gi       2.7Gi       1.8Gi        50Mi        11Gi        12Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= PUSH 007-2gb/016/3 2026-11-30T19:52:46-07:00 =======
+Mem:            15Gi       2.7Gi       1.8Gi        50Mi        11Gi        12Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=18736490.0ms  98.5% of run time
+LOCALPROF peak_heapinuse=1922998272 total_alloc=220318298976 mallocs=241894642 numgc=2474 gomaxprocs=8
+RTIME 007-2gb/016/3 wall=3593.240 user=3507.07 sys=91.19 rss_kb=2238388 exit=0
+  push.session.load            total=151566.0ms   0.8% of run time
+LOCALPROF peak_heapinuse=1922998272 total_alloc=220318298976 mallocs=241894642 numgc=2474 gomaxprocs=8
+RTIME 007-2gb/016/3 wall=3593.240 user=3507.07 sys=91.19 rss_kb=2238388 exit=0
+OK 007-2gb/016/3
+EXTRACT set=007-2gb variant=016 run=3 wall=3593.240 user=3507.07 sys=91.19 rss_kb=2238388 exit=0 apply_ms=18736490.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+mem/disk after 007-2gb/016/3:
+Mem:            15Gi       3.5Gi       9.4Gi        50Mi       3.3Gi        12Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= PUSH 007-2gb/pr68/1 2026-12-01T01:10:12-07:00 =======
+Mem:            15Gi       3.5Gi       9.4Gi        50Mi       3.3Gi        12Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=4448436.0ms  58.1% of run time
+LOCALPROF peak_heapinuse=1828872192 total_alloc=241035730856 mallocs=511162960 numgc=2818 gomaxprocs=8
+RTIME 007-2gb/pr68/1 wall=817.172 user=743.00 sys=89.45 rss_kb=2033580 exit=0
+  push.session.redact          total=2187848.0ms  28.6% of run time
+LOCALPROF peak_heapinuse=1828872192 total_alloc=241035730856 mallocs=511162960 numgc=2818 gomaxprocs=8
+RTIME 007-2gb/pr68/1 wall=817.172 user=743.00 sys=89.45 rss_kb=2033580 exit=0
+OK 007-2gb/pr68/1
+EXTRACT set=007-2gb variant=pr68 run=1 wall=817.172 user=743.00 sys=89.45 rss_kb=2033580 exit=0 apply_ms=4448436.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+mem/disk after 007-2gb/pr68/1:
+Mem:            15Gi       9.2Gi       2.8Gi        50Mi       4.1Gi       6.5Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= PUSH 007-2gb/pr68/2 2026-12-01T03:18:07-07:00 =======
+Mem:            15Gi       9.2Gi       2.8Gi        50Mi       4.1Gi       6.5Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=3609058.0ms  53.2% of run time
+LOCALPROF peak_heapinuse=1917534208 total_alloc=240689478952 mallocs=511168129 numgc=2833 gomaxprocs=8
+RTIME 007-2gb/pr68/2 wall=712.617 user=657.23 sys=77.11 rss_kb=2418460 exit=0
+  push.session.load            total=1617320.0ms  23.9% of run time
+LOCALPROF peak_heapinuse=1917534208 total_alloc=240689478952 mallocs=511168129 numgc=2833 gomaxprocs=8
+RTIME 007-2gb/pr68/2 wall=712.617 user=657.23 sys=77.11 rss_kb=2418460 exit=0
+OK 007-2gb/pr68/2
+EXTRACT set=007-2gb variant=pr68 run=2 wall=712.617 user=657.23 sys=77.11 rss_kb=2418460 exit=0 apply_ms=3609058.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+mem/disk after 007-2gb/pr68/2:
+Mem:            15Gi       4.6Gi       7.2Gi        50Mi       4.2Gi        10Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= PUSH 007-2gb/pr68/3 2026-12-01T05:11:24-07:00 =======
+Mem:            15Gi       4.6Gi       7.2Gi        50Mi       4.2Gi        10Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=5553076.0ms  73.4% of run time
+LOCALPROF peak_heapinuse=1909489664 total_alloc=241780947376 mallocs=511192308 numgc=2825 gomaxprocs=8
+RTIME 007-2gb/pr68/3 wall=930.912 user=871.02 sys=106.46 rss_kb=2301888 exit=0
+  push.session.load            total=1704939.0ms  22.5% of run time
+LOCALPROF peak_heapinuse=1909489664 total_alloc=241780947376 mallocs=511192308 numgc=2825 gomaxprocs=8
+RTIME 007-2gb/pr68/3 wall=930.912 user=871.02 sys=106.46 rss_kb=2301888 exit=0
+OK 007-2gb/pr68/3
+EXTRACT set=007-2gb variant=pr68 run=3 wall=930.912 user=871.02 sys=106.46 rss_kb=2301888 exit=0 apply_ms=5553076.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+mem/disk after 007-2gb/pr68/3:
+Mem:            15Gi       6.8Gi       5.1Gi        58Mi       4.0Gi       8.8Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= SET DONE 007-2gb 2026-12-01T07:17:39-07:00 =======
+14G	/tmp/pr68-vs-pre/runs/007-2gb
+6.5M	/tmp/pr68-vs-pre/profiles/007-2gb
+SUMMARY push_ok=6 push_fail=0
+START 2026-12-01T07:17:39-07:00
+fix binary sha256=545e307190e0b989 peasant=be2bc57ff7fffc89303c05acc34a29cce1548d52 redact68=3e704b55b4f572210ec76465378a6bfe3fffed46
+ALREADY_DONE 005-500mb/fixboth/1
+ALREADY_DONE 005-500mb/fixcachenores/1
+ALREADY_DONE 006-1gb/fixboth/1
+ALREADY_DONE 006-1gb/fixcachenores/1
+======= PUSH 007-2gb/fixboth/1 2026-12-01T07:17:40-07:00 =======
+Mem:            15Gi       6.8Gi       5.1Gi        58Mi       4.1Gi       8.9Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=3786473.0ms  76.2% of run time
+LOCALPROF peak_heapinuse=1810317312 total_alloc=239417806072 mallocs=395810919 numgc=2880 gomaxprocs=8
+RTIME 007-2gb/fixboth/1 wall=1669.629 user=741.01 sys=135.43 rss_kb=2363172 exit=0
+  push.session.redact          total=204684.0ms   4.1% of run time
+LOCALPROF peak_heapinuse=1810317312 total_alloc=239417806072 mallocs=395810919 numgc=2880 gomaxprocs=8
+RTIME 007-2gb/fixboth/1 wall=1669.629 user=741.01 sys=135.43 rss_kb=2363172 exit=0
+OK 007-2gb/fixboth/1
+EXTRACT set=007-2gb variant=fixboth run=1 wall=1669.629 user=741.01 sys=135.43 rss_kb=2363172 exit=0 apply_ms=3786473.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+Mem:            15Gi       6.1Gi       1.9Gi        75Mi       8.0Gi       9.6Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+======= PUSH 007-2gb/fixcachenores/1 2026-12-01T08:40:45-07:00 =======
+Mem:            15Gi       6.1Gi       1.9Gi        75Mi       8.0Gi       9.6Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+  redaction.apply              total=2314518.0ms  55.7% of run time
+LOCALPROF peak_heapinuse=1817903104 total_alloc=239447025200 mallocs=395827498 numgc=2876 gomaxprocs=8
+RTIME 007-2gb/fixcachenores/1 wall=2686.362 user=2289.80 sys=426.54 rss_kb=2117924 exit=0
+  push.session.redact          total=1054251.0ms  25.4% of run time
+LOCALPROF peak_heapinuse=1817903104 total_alloc=239447025200 mallocs=395827498 numgc=2876 gomaxprocs=8
+RTIME 007-2gb/fixcachenores/1 wall=2686.362 user=2289.80 sys=426.54 rss_kb=2117924 exit=0
+OK 007-2gb/fixcachenores/1
+EXTRACT set=007-2gb variant=fixcachenores run=1 wall=2686.362 user=2289.80 sys=426.54 rss_kb=2117924 exit=0 apply_ms=2314518.0 alloc= mallocs=
+FINDINGS {"CREDENTIAL": 17958, "PATH": 252, "PII": 8903}
+RULES {"anthropic_key": 3085, "aws_access_key": 3003, "basic_auth_uri": 2966, "bearer_token": 2970, "email": 5933, "github_pat": 2967, "private_key_block": 2967, "ssn": 2970, "unix_home_path": 60, "xdg_config_home": 64, "xdg_data_home": 64, "xdg_state_home": 64}
+PROFILE_SESSIONS 197
+PUSH_SUMMARY {"new": 60, "updated": 0, "skipped": 0, "errors": 137, "held": 0}
+Mem:            15Gi       8.8Gi       3.1Gi        99Mi       4.4Gi       6.8Gi
+/dev/vdc        128G   33G   96G  26% /
+/dev/vdb        125G  109G   11G  92% /workspace
+SUMMARY push_ok=2 push_fail=0
+END 2026-12-01T10:12:11-07:00
+END 2026-12-01T10:12:11-07:00 (2026-12-01 10:12:11 MST)

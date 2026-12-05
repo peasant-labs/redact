@@ -1,0 +1,149 @@
+[
+  {
+    "name": "001-9kb-e2e",
+    "target": 9000,
+    "bytes": 14345,
+    "files": 10,
+    "harnesses": {
+      "claude-code": {
+        "bytes": 4163,
+        "files": 3
+      },
+      "codex": {
+        "bytes": 5958,
+        "files": 4
+      },
+      "cursor": {
+        "bytes": 1469,
+        "files": 3
+      }
+    },
+    "elapsed_s": 0.0
+  },
+  {
+    "name": "002-1mb",
+    "target": 1048576,
+    "bytes": 1085865,
+    "files": 20,
+    "harnesses": {
+      "claude-code": {
+        "bytes": 446107,
+        "files": 8
+      },
+      "codex": {
+        "bytes": 369188,
+        "files": 6
+      },
+      "cursor": {
+        "bytes": 264669,
+        "files": 6
+      }
+    },
+    "elapsed_s": 0.02
+  },
+  {
+    "name": "003-10mb",
+    "target": 10485760,
+    "bytes": 10656407,
+    "files": 61,
+    "harnesses": {
+      "claude-code": {
+        "bytes": 4332862,
+        "files": 11
+      },
+      "codex": {
+        "bytes": 3676689,
+        "files": 29
+      },
+      "cursor": {
+        "bytes": 2629895,
+        "files": 21
+      }
+    },
+    "elapsed_s": 0.13
+  },
+  {
+    "name": "004-100mb",
+    "target": 104857600,
+    "bytes": 105293942,
+    "files": 113,
+    "harnesses": {
+      "claude-code": {
+        "bytes": 42280211,
+        "files": 24
+      },
+      "codex": {
+        "bytes": 36721642,
+        "files": 52
+      },
+      "cursor": {
+        "bytes": 26261043,
+        "files": 37
+      }
+    },
+    "elapsed_s": 0.61
+  },
+  {
+    "name": "005-500mb",
+    "target": 524288000,
+    "bytes": 530688963,
+    "files": 163,
+    "harnesses": {
+      "claude-code": {
+        "bytes": 215866314,
+        "files": 43
+      },
+      "codex": {
+        "bytes": 183633504,
+        "files": 70
+      },
+      "cursor": {
+        "bytes": 131144495,
+        "files": 50
+      }
+    },
+    "elapsed_s": 2.06
+  },
+  {
+    "name": "006-1gb",
+    "target": 1073741824,
+    "bytes": 1084437096,
+    "files": 178,
+    "harnesses": {
+      "claude-code": {
+        "bytes": 439799070,
+        "files": 83
+      },
+      "codex": {
+        "bytes": 376066116,
+        "files": 55
+      },
+      "cursor": {
+        "bytes": 268523436,
+        "files": 40
+      }
+    },
+    "elapsed_s": 3.85
+  },
+  {
+    "name": "007-2gb",
+    "target": 2147483648,
+    "bytes": 2167699572,
+    "files": 217,
+    "harnesses": {
+      "claude-code": {
+        "bytes": 878782498,
+        "files": 84
+      },
+      "codex": {
+        "bytes": 751807679,
+        "files": 56
+      },
+      "cursor": {
+        "bytes": 537049201,
+        "files": 77
+      }
+    },
+    "elapsed_s": 6.6
+  }
+]
