@@ -345,10 +345,10 @@ func TestResidueDetector_NonASCIIPreviewValid(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // TestResidueDetector_ConcurrencyViaRedactor verifies that concurrent calls to
-// RedactText at Maximum level (which exercises the residue scanner) produce
-// consistent, identical output and never race. This mirrors TestASTAnonymizer_ConcurrencyMaximum.
+// RedactText with WithResidue(true) at Maximum level produce consistent,
+// identical output and never race. This mirrors TestASTAnonymizer_ConcurrencyMaximum.
 func TestResidueDetector_ConcurrencyViaRedactor(t *testing.T) {
-	r := mustNewRedactor(t, Maximum, nil)
+	r := mustNewRedactor(t, Maximum, nil, WithResidue(true))
 	// Input triggers multiple residue rules (hex_long pattern).
 	// Use low-entropy hex (entropy ~2.0) to bypass entropy detector and reach residue scanner.
 	input := "hash: aaaabbbbccccddddaaaabbbbccccdddd and email " + testEmail + " done"
@@ -399,7 +399,7 @@ func TestDefaultRedactor_ResidueWarningsInReport(t *testing.T) {
 	fixtures := loadResidueFixtures(t)
 	for _, tc := range fixtures.ReportWarnings {
 		t.Run(tc.ID, func(t *testing.T) {
-			r := mustNewRedactor(t, Maximum, nil)
+			r := mustNewRedactor(t, Maximum, nil, WithResidue(true))
 			_ = r.RedactText(tc.Input)
 			report := r.Report()
 

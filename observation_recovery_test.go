@@ -23,6 +23,8 @@ func TestObservationRecovery(t *testing.T) {
 			}
 			engine, legacy := observationEngine(t), observationEngine(t)
 			if row.Failure == "residue" || row.Failure == "fallback" {
+				engine.(*DefaultRedactor).residueEnabled = true
+				legacy.(*DefaultRedactor).residueEnabled = true
 				engine.(*DefaultRedactor).residueDetector = observationPanicResidue{marker}
 				legacy.(*DefaultRedactor).residueDetector = observationPanicResidue{marker}
 			}

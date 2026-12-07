@@ -203,10 +203,10 @@ func TestEngineRuleParity(t *testing.T) {
 	}
 }
 
-func newEngineTestRedactor(t *testing.T, e engine, patterns []UserPattern) Redactor {
+func newEngineTestRedactor(t *testing.T, e engine, patterns []UserPattern, opts ...Option) Redactor {
 	t.Helper()
 	fixtures := loadEngineParityFixtures(t)
-	r, err := newRedactorWithEngine(e, Standard, patterns, XDGPaths{DataHome: fixtures.XDGDataHome})
+	r, err := newRedactorWithEngine(e, Standard, patterns, XDGPaths{DataHome: fixtures.XDGDataHome}, opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -545,7 +545,8 @@ func TestEnginePublicPathUsesAdapter(t *testing.T) {
 					t.Fatal(err)
 				}
 			case "Scan":
-				r.(*DefaultRedactor).residueDetector.Scan(input)
+				rScan := newEngineTestRedactor(t, e, nil, WithResidue(true))
+				rScan.(*DefaultRedactor).residueDetector.Scan(input)
 			default:
 				t.Fatalf("unknown engine operation %q; implement the production-path assertion", operation)
 			}

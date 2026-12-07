@@ -86,11 +86,24 @@ func TestEngineLookupNeverReturnsStdlib(t *testing.T) {
 		}
 		assertGoRE2(t, rule.ID, rule.Pattern, built.patterns)
 	}
+	if built.residueDetector != nil {
+		t.Fatal("default NewRedactor constructed a residue detector without WithResidue(true)")
+	}
+	for _, rule := range ResidueRules {
+		if _, compiled := built.patterns[rule.Pattern]; compiled {
+			t.Fatalf("residue rule %s was compiled without WithResidue(true)", rule.ID)
+		}
+	}
+	withResidue, err := NewRedactor(Standard, nil, XDGPaths{}, WithResidue(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	withResidueBuilt := withResidue.(*DefaultRedactor)
 	for _, rule := range ResidueRules {
 		if rule.Pattern == nil {
-			t.Fatalf("residue rule %s has a nil pattern after a successful NewRedactor", rule.ID)
+			continue
 		}
-		assertGoRE2(t, rule.ID, rule.Pattern, built.patterns)
+		assertGoRE2(t, rule.ID, rule.Pattern, withResidueBuilt.patterns)
 	}
 	for _, rule := range built.userRules {
 		assertGoRE2(t, rule.ID, rule.Pattern, built.patterns)

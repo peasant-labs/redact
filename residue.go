@@ -6,11 +6,65 @@ package redact
 
 import (
 	"regexp"
+	"slices"
 	"unicode/utf8"
 )
 
-// PreviewMaxLength is the maximum number of bytes in a ResidueWarning.Preview.
-const PreviewMaxLength = 40
+const (
+	// PreviewMaxLength is the maximum number of bytes in a ResidueWarning.Preview.
+	PreviewMaxLength = 40
+
+	// DefaultResidueWarningLimit caps the number of formatted warning strings
+	// and structured findings retained on RedactionReport. Warnings past this
+	// limit still increment WarningsDropped and ResidueCounts without unbounded
+	// report slice growth.
+	DefaultResidueWarningLimit = 256
+)
+
+// ResidueScanStatus reports the post-redaction residue scanner state across a
+// DefaultRedactor's redaction calls.
+type ResidueScanStatus string
+
+const (
+	// ResidueScanDisabled means WithResidue(true) was not set; no residue
+	// detector was built and no residue scan ran.
+	ResidueScanDisabled ResidueScanStatus = "disabled"
+	// ResidueScanRan means residue scanning was enabled and completed without error.
+	ResidueScanRan ResidueScanStatus = "ran"
+	// ResidueScanError means residue scanning was enabled and failed or recovered
+	// from a panic during at least one redaction call.
+	ResidueScanError ResidueScanStatus = "error"
+)
+
+var residueScanStatuses = [...]ResidueScanStatus{
+	ResidueScanDisabled,
+	ResidueScanRan,
+	ResidueScanError,
+}
+
+// AllResidueScanStatuses enumerates every valid ResidueScanStatus value.
+var AllResidueScanStatuses = []ResidueScanStatus{
+	ResidueScanDisabled,
+	ResidueScanRan,
+	ResidueScanError,
+}
+
+// IsValid reports whether s is one of AllResidueScanStatuses.
+func (s ResidueScanStatus) IsValid() bool {
+	return slices.Contains(residueScanStatuses[:], s)
+}
+
+// String returns the canonical string representation of s.
+func (s ResidueScanStatus) String() string {
+	return string(s)
+}
+
+// ResidueFinding identifies a single post-redaction residue match without
+// formatting a preview snippet.
+type ResidueFinding struct {
+	RuleID string // identifies which residue rule triggered
+	Offset int    // byte offset in the scanned redacted string where the match starts
+}
 
 // ResidueDetector scans already-redacted text for potential missed patterns.
 // Advisory only — never modifies content.

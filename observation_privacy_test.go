@@ -30,7 +30,7 @@ func TestObservationPrivacy(t *testing.T) {
 				}
 				Rules = append(Rules, rule)
 			}
-			engine, err := NewRedactor(Standard, row.Patterns, row.XDG)
+			engine, err := NewRedactor(Standard, row.Patterns, row.XDG, WithResidue(true))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -49,9 +49,13 @@ type Redactor interface {
 // RedactionReport summarises what has been redacted across all calls on a single Redactor.
 type RedactionReport struct {
 	TotalRedactions int
-	Counts          map[string]int // rule ID → redaction count
-	Categories      []string       // categories that fired at least once
-	Warnings        []string       // residue detection warnings (v2)
+	Counts          map[string]int    // rule ID → redaction count
+	Categories      []string          // categories that fired at least once
+	ScanStatus      ResidueScanStatus // advisory residue scan state: disabled from construction, or ran / error once redaction runs (error is sticky)
+	Warnings        []string          // formatted residue warnings (capped at DefaultResidueWarningLimit) and any input-refusal diagnostics
+	WarningsDropped int               // warnings omitted after Warnings reached DefaultResidueWarningLimit
+	ResidueCounts   map[string]int    // residue rule ID → total matches seen across all passes
+	ResidueFindings []ResidueFinding  // structured residue hits retained up to DefaultResidueWarningLimit
 	// Matches contains all matches from the last Detect() call.
 	// This is last-call-only (not accumulated across multiple Detect calls).
 	// In-memory only — never serialised to disk or network.
@@ -66,10 +70,11 @@ type DefaultRedactor struct {
 	report              RedactionReport
 	categories          map[string]bool // internal set for O(1) dedup; exported as []string via Report()
 	astAnonymizer       ASTAnonymizer   // AST code anonymization (v2, Maximum only)
-	residueDetector     ResidueDetector // post-redaction advisory scanner (v2)
+	residueEnabled      bool            // true only when WithResidue(true) is supplied (default false)
+	residueDetector     ResidueDetector // post-redaction advisory scanner (nil when residueEnabled is false)
 	userRules           []Rule          // v3: compiled from userPatterns at construction; read-only after init
 	lastMatches         []Match         // matches from the last Detect() call (last-call-only, not accumulated)
-	scannerConfig       scannerConfig   // immutable JSONL scanner defaults supplied at construction
+	scannerConfig       scannerConfig   // immutable options supplied at construction
 	configuredRuleCount int             // source boundary before generated XDG rules
 	patterns            compiledPatterns
 	scans               *patternScanner
@@ -152,13 +157,18 @@ func newRedactorWithEngine(e engine, level RedactionLevel, userPatterns []UserPa
 	configuredRuleCount := len(userRules)
 	xdgRules := buildXDGRules(xdg)
 	userRules = append(userRules, xdgRules...)
-	patterns, err := compileRulePatterns(e, Rules, userRules, ResidueRules)
+
+	var residueRules []ResidueRule
+	if cfg.residueEnabled {
+		residueRules = ResidueRules
+	}
+	patterns, err := compileRulePatterns(e, Rules, userRules, residueRules)
 	if err != nil {
 		return nil, err
 	}
 	// Re-check the live tables so a rule appended after the compile snapshot
 	// cannot start up with a hole that would panic at lookup.
-	if err := verifyCompiledPatterns(patterns, Rules, userRules, ResidueRules); err != nil {
+	if err := verifyCompiledPatterns(patterns, Rules, userRules, residueRules); err != nil {
 		return nil, err
 	}
 
@@ -171,13 +181,25 @@ func newRedactorWithEngine(e engine, level RedactionLevel, userPatterns []UserPa
 	} else {
 		anon = NewRegexAnonymizer()
 	}
-	scans := newPatternScanner(cfg.inputPolicy, e, Rules, userRules, ResidueRules)
+	scans := newPatternScanner(cfg.inputPolicy, e, Rules, userRules, residueRules)
+	var detector ResidueDetector
+	var initialScanStatus ResidueScanStatus
+	if cfg.residueEnabled {
+		detector = &DefaultResidueDetector{patterns: patterns, scans: scans}
+	} else {
+		initialScanStatus = ResidueScanDisabled
+	}
 	return &DefaultRedactor{
-		level:               level,
-		report:              RedactionReport{Counts: make(map[string]int)},
+		level: level,
+		report: RedactionReport{
+			Counts:        make(map[string]int),
+			ScanStatus:    initialScanStatus,
+			ResidueCounts: make(map[string]int),
+		},
 		categories:          make(map[string]bool),
 		astAnonymizer:       anon,
-		residueDetector:     &DefaultResidueDetector{patterns: patterns, scans: scans},
+		residueEnabled:      cfg.residueEnabled,
+		residueDetector:     detector,
 		userRules:           userRules,
 		configuredRuleCount: configuredRuleCount,
 		scannerConfig:       cfg,
@@ -508,7 +530,8 @@ func maskCodeBlocks(s string) string {
 //  2. Level-gated regex rules: built-ins use category defaults plus optional
 //     per-rule minimums; user-defined rules inherit their category default
 //  3. Entropy detection (Maximum only)
-//  4. Residue scan (advisory — appends to Report().Warnings, never modifies content)
+//  4. Residue scan when opted in via WithResidue(true) (disabled by default;
+//     advisory — appends to Report() without modifying content)
 //
 // Thread-safe. Fail-closed: panics are recovered and maximum-level rules are applied.
 //
@@ -537,10 +560,19 @@ func (r *DefaultRedactor) RedactTextChecked(input string) (string, error) {
 
 func (r *DefaultRedactor) redactTextChecked(input string, call *observationCall) (output string, err error) {
 	if err := r.inputPolicy().check(len(input)); err != nil {
+		if r.residueEnabled {
+			r.recordResidueError()
+		}
 		return "", err
 	}
 	defer func() {
 		if rec := recover(); rec != nil {
+			if r.residueEnabled {
+				// No mutex is held here (detectChecked locks only to assign lastMatches
+				// and recordRedaction unlocks via defer), so updating ScanStatus cannot
+				// deadlock. Panic skips residue scanning, so record ScanStatus = error.
+				r.recordResidueError()
+			}
 			// Fail-closed: apply maximum redaction as fallback.
 			// Redaction counts are intentionally NOT tracked here: the panic may
 			// have occurred while r.mu was held (e.g. inside recordRedaction),
@@ -580,6 +612,9 @@ func (r *DefaultRedactor) redactTextChecked(input string, call *observationCall)
 	// the filtered matches it used.
 	stepMatches, err := r.detectChecked(out, call)
 	if err != nil {
+		if r.residueEnabled {
+			r.recordResidueError()
+		}
 		return "", err
 	}
 	if len(stepMatches) > 0 {
@@ -599,30 +634,19 @@ func (r *DefaultRedactor) redactTextChecked(input string, call *observationCall)
 		out = detectEntropyInWords(out)
 	}
 
-	// Residue scan: advisory, appends warnings to report. Never modifies content.
-	if r.residueDetector != nil {
+	// Residue scan: opt-in only via WithResidue(true); advisory, never modifies content.
+	if r.residueEnabled && r.residueDetector != nil {
 		var warnings []ResidueWarning
 		if detector, ok := r.residueDetector.(*DefaultResidueDetector); ok {
 			warnings, err = detector.scanChecked(out)
-			if err != nil {
-				return "", err
-			}
 		} else {
 			warnings = r.residueDetector.Scan(out)
 		}
-		if len(warnings) > 0 {
-			// defer is intentionally not used here: the lock covers only the
-			// append loop, and we want to release as soon as the loop exits
-			// rather than holding it until RedactText returns. Using a named
-			// func(){...}() scope with defer would work but adds indentation
-			// with no benefit over the explicit Unlock below.
-			r.mu.Lock()
-			for _, w := range warnings {
-				r.report.Warnings = append(r.report.Warnings,
-					fmt.Sprintf("[residue:%s at %d] %s", w.RuleID, w.Location, w.Preview))
-			}
-			r.mu.Unlock()
+		if err != nil {
+			r.recordResidueError()
+			return "", err
 		}
+		r.recordResidueWarnings(warnings)
 	}
 
 	return out, nil
@@ -648,11 +672,24 @@ func (r *DefaultRedactor) RedactJSON(value any) any {
 // RedactJSONChecked recursively redacts string values and returns no value if
 // any leaf is refused. The caller must discard the original on error.
 func (r *DefaultRedactor) RedactJSONChecked(value any) (any, error) {
-	return r.walkJSON(value, nil, true)
+	result, err := r.walkJSON(value, nil, true)
+	if err != nil {
+		if r.residueEnabled {
+			r.recordResidueError()
+		}
+		return nil, err
+	}
+	r.markResidueScanRanIfUnset()
+	return result, nil
 }
 
 func (r *DefaultRedactor) redactJSON(value any, call *observationCall) any {
-	output, _ := r.walkJSON(value, call, false)
+	output, err := r.walkJSON(value, call, false)
+	if err == nil {
+		r.markResidueScanRanIfUnset()
+	} else if r.residueEnabled {
+		r.recordResidueError()
+	}
 	return output
 }
 
@@ -1230,6 +1267,49 @@ func (r *DefaultRedactor) RuleSetVersion() string {
 	return Version()
 }
 
+func (r *DefaultRedactor) markResidueScanRanIfUnset() {
+	if !r.residueEnabled {
+		return
+	}
+	r.mu.Lock()
+	if r.report.ScanStatus == "" {
+		r.report.ScanStatus = ResidueScanRan
+	}
+	r.mu.Unlock()
+}
+
+func (r *DefaultRedactor) recordResidueError() {
+	r.mu.Lock()
+	r.report.ScanStatus = ResidueScanError
+	r.mu.Unlock()
+}
+
+func (r *DefaultRedactor) recordResidueWarnings(warnings []ResidueWarning) {
+	r.mu.Lock()
+	if r.report.ScanStatus != ResidueScanError {
+		r.report.ScanStatus = ResidueScanRan
+	}
+	if len(warnings) > 0 {
+		if r.report.ResidueCounts == nil {
+			r.report.ResidueCounts = make(map[string]int)
+		}
+		for _, w := range warnings {
+			r.report.ResidueCounts[w.RuleID]++
+			if len(r.report.ResidueFindings) < DefaultResidueWarningLimit {
+				r.report.Warnings = append(r.report.Warnings,
+					fmt.Sprintf("[residue:%s at %d] %s", w.RuleID, w.Location, w.Preview))
+				r.report.ResidueFindings = append(r.report.ResidueFindings, ResidueFinding{
+					RuleID: w.RuleID,
+					Offset: w.Location,
+				})
+			} else {
+				r.report.WarningsDropped++
+			}
+		}
+	}
+	r.mu.Unlock()
+}
+
 // Report returns a copy of the current RedactionReport.
 // The Matches field contains the matches from the last Detect() call (last-call-only).
 func (r *DefaultRedactor) Report() RedactionReport {
@@ -1245,6 +1325,12 @@ func (r *DefaultRedactor) Report() RedactionReport {
 	copy(categories, r.report.Categories)
 	warnings := make([]string, len(r.report.Warnings))
 	copy(warnings, r.report.Warnings)
+	residueCounts := make(map[string]int, len(r.report.ResidueCounts))
+	for k, v := range r.report.ResidueCounts {
+		residueCounts[k] = v
+	}
+	residueFindings := make([]ResidueFinding, len(r.report.ResidueFindings))
+	copy(residueFindings, r.report.ResidueFindings)
 
 	// Copy lastMatches for the caller.
 	var matchesCopy []Match
@@ -1257,7 +1343,11 @@ func (r *DefaultRedactor) Report() RedactionReport {
 		TotalRedactions: r.report.TotalRedactions,
 		Counts:          counts,
 		Categories:      categories,
+		ScanStatus:      r.report.ScanStatus,
 		Warnings:        warnings,
+		WarningsDropped: r.report.WarningsDropped,
+		ResidueCounts:   residueCounts,
+		ResidueFindings: residueFindings,
 		Matches:         matchesCopy,
 	}
 }
@@ -1267,6 +1357,19 @@ func (r *DefaultRedactor) Report() RedactionReport {
 type Option func(*redactorConfig)
 
 type redactorConfig = scannerConfig
+
+// WithResidue enables or disables post-redaction advisory residue scanning.
+//
+// Residue scanning defaults to false (off) so callers that do not inspect
+// Report().Warnings skip the extra multi-pattern pass and detector construction
+// (see peasant-labs/redact#71). Pass WithResidue(true) to compile ResidueRules,
+// enable post-redaction scanning, and populate ScanStatus, Warnings,
+// ResidueCounts, and ResidueFindings in Report().
+func WithResidue(enabled bool) Option {
+	return func(c *redactorConfig) {
+		c.residueEnabled = enabled
+	}
+}
 
 // WithScannerBufSize overrides the default scanner buffer sizes.
 // Default: DefaultScannerInitBuf (64 KiB) and DefaultScannerMaxLine (10 MiB).
@@ -1281,9 +1384,10 @@ func WithScannerBufSize(initBuf, maxLine int) Option {
 type RedactJSONLBytesOption func(*scannerConfig)
 
 type scannerConfig struct {
-	initBuf     int
-	maxLine     int
-	inputPolicy MaxInputBytesPolicy
+	initBuf        int
+	maxLine        int
+	inputPolicy    MaxInputBytesPolicy
+	residueEnabled bool
 }
 
 // WithRedactScannerBufSize overrides the default buffer sizes for RedactJSONLBytes.

@@ -15,8 +15,10 @@ lookup across detection, back-reference replacement, title rule application, and
 residue scanning. Configured and generated XDG rules use the same lookup.
 The explicit stdlib baseline reuses the original patterns without recompiling them.
 Each constructor supplies its pattern sets explicitly: the redactor includes
-advisory residue rules, the title pipeline compiles only its own rules, and
-`NewResidueDetector` compiles the residue rules through the selected engine.
+advisory residue rules only when `WithResidue(true)` is supplied (residue scanning
+is disabled by default; see `redact#71`), the title pipeline compiles only its
+own rules, and `NewResidueDetector` compiles the residue rules through the
+selected engine.
 `NewRedactor` and `NewTitlePipeline` (and `NewResidueDetector`) refuse with an
 actionable error wrapping `ErrPatternNotCompiled` and naming the rule ID when
 any live rule has no compiled form for the selected engine, including a rule
@@ -180,11 +182,11 @@ GOTOOLCHAIN=go1.26.0 go test -run '^$' -bench 'Benchmark(RedactorConstruction|Fi
 
 Both benchmarks compare explicit `go-regexp` and `go-re2` constructors in the
 same normal-build process, with Standard level, no user patterns, and empty XDG
-paths. `BenchmarkRedactorConstruction` measures a new redactor per iteration,
-including go-re2 compilation of the built-in and residue patterns; stdlib reuses
-the patterns compiled at package initialization. `BenchmarkFirstDetection`
-includes that construction plus one `Detect` call on the fixed synthetic input
-in `testdata/engine_benchmark.yaml`: three lines of prose containing an emoji,
+paths. `BenchmarkRedactorConstruction` measures a new default `Standard` redactor per
+iteration, including go-re2 compilation of the built-in patterns (`WithResidue`
+is opt-in and defaults to off); stdlib reuses the patterns compiled at package
+initialization. `BenchmarkFirstDetection` includes that construction plus one
+`Detect` call on the fixed synthetic input in `testdata/engine_benchmark.yaml`: three lines of prose containing an emoji,
 an email address, a Unix home path, a git remote, and a credential-bearing URL.
 Fixture decoding is outside the measured loop. Both report time, bytes, and
 allocations per operation.
