@@ -25,7 +25,7 @@ rules:
     project_rules_test.go: 6
     redactor_fixtures_test.go: 2
     residue_fixtures_test.go: 1
-    rule_fixture_loader_test.go: 10
+    rule_fixture_loader_test.go: 7
     rule_level_outputs_test.go: 12
     testdata_false_positives.go: 3
     title_test.go: 8

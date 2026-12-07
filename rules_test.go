@@ -137,3 +137,27 @@ func TestRuleSetVersion(t *testing.T) {
 		t.Errorf("rule set versions = (%q, %q), want (3.2.1, 3.2.1)", RuleSetVersion, Version())
 	}
 }
+
+func TestRules_CountByCategory(t *testing.T) {
+	counts := make(map[Category]int)
+	for _, rule := range Rules {
+		counts[rule.Category]++
+	}
+	want := map[Category]int{
+		CategorySecrets: 48,
+		CategoryPII:     5,
+		CategoryPaths:   6,
+		CategoryProject: 10,
+	}
+	if len(counts) != len(want) {
+		t.Fatalf("categories = %v, want %v", counts, want)
+	}
+	for cat, wantCount := range want {
+		if counts[cat] != wantCount {
+			t.Errorf("category %q rule count = %d, want %d", cat, counts[cat], wantCount)
+		}
+	}
+	if len(Rules) != 69 {
+		t.Errorf("len(Rules) = %d, want 69", len(Rules))
+	}
+}
