@@ -155,672 +155,672 @@ required_names:
     - tool_8kib/WholeSet
 baselines:
     Construction:
-        B/op: 51632
-        allocs/op: 285
-        ns/op: 8.749267e+06
+        B/op: 27776
+        allocs/op: 169
+        ns/op: 6.470561e+06
     Rule/access_code:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.139
-        ns/op: 17522
+        ns/byte: 2.078
+        ns/op: 17022
     Rule/anthropic_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.3947
-        ns/op: 3233
+        ns/byte: 0.3908
+        ns/op: 3202
     Rule/artifactory_api_token:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 2.188
-        ns/op: 17926
+        B/op: 48
+        allocs/op: 1
+        ns/byte: 0.02864
+        ns/op: 234.6
     Rule/artifactory_password:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 2.153
-        ns/op: 17637
+        B/op: 48
+        allocs/op: 1
+        ns/byte: 0.02858
+        ns/op: 234.2
     Rule/authorization_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.5227
-        ns/op: 4282
+        ns/byte: 0.4884
+        ns/op: 4001
     Rule/aws_access_key:
         B/op: 200
         allocs/op: 6
-        ns/byte: 0.2743
-        ns/op: 2247
+        ns/byte: 0.3085
+        ns/op: 2527
     Rule/aws_secret_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.186
-        ns/op: 17905
+        ns/byte: 2.087
+        ns/op: 17097
     Rule/azure_storage_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2053
-        ns/op: 1682
+        ns/byte: 0.201
+        ns/op: 1647
     Rule/basic_auth:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.219
-        ns/op: 18176
+        ns/byte: 2.076
+        ns/op: 17004
     Rule/basic_auth_uri:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2056
-        ns/op: 1684
+        ns/byte: 0.1978
+        ns/op: 1620
     Rule/bearer_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.5443
-        ns/op: 4459
+        ns/byte: 0.4878
+        ns/op: 3996
     Rule/claude_project_slug:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.129
-        ns/op: 17438
+        ns/byte: 2.076
+        ns/op: 17008
     Rule/cookie_header:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.174
-        ns/op: 17808
+        ns/byte: 2.078
+        ns/op: 17023
     Rule/credit_card:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.125
-        ns/op: 17406
+        ns/byte: 2.075
+        ns/op: 16995
     Rule/curl_user_password:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.208
-        ns/op: 1704
+        ns/byte: 0.1966
+        ns/op: 1611
     Rule/discord_bot_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.133
-        ns/op: 17476
+        ns/byte: 2.08
+        ns/op: 17040
     Rule/docker_image_ref:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.156
-        ns/op: 17663
+        ns/byte: 2.077
+        ns/op: 17012
     Rule/email:
         B/op: 200
         allocs/op: 6
-        ns/byte: 2.264
-        ns/op: 18545
+        ns/byte: 2.118
+        ns/op: 17350
     Rule/generic_api_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.53
-        ns/op: 4342
+        ns/byte: 0.4871
+        ns/op: 3990
     Rule/ghcr_image_ref:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2055
-        ns/op: 1684
+        ns/byte: 0.1997
+        ns/op: 1636
     Rule/git_branch_output:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.15
-        ns/op: 17613
+        ns/byte: 2.07
+        ns/op: 16960
     Rule/git_remote_https:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2931
-        ns/op: 2401
+        ns/byte: 0.2911
+        ns/op: 2385
     Rule/git_remote_ssh:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2034
-        ns/op: 1667
+        ns/byte: 0.1999
+        ns/op: 1637
     Rule/github_actions_repo:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2124
-        ns/op: 1740
+        ns/byte: 0.1963
+        ns/op: 1608
     Rule/github_fine_grained_pat:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2039
-        ns/op: 1670
+        ns/byte: 0.2002
+        ns/op: 1640
     Rule/github_pat:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 0.2076
-        ns/op: 1701
+        B/op: 200
+        allocs/op: 6
+        ns/byte: 0.2892
+        ns/op: 2369
     Rule/gitlab_agent:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2026
-        ns/op: 1660
+        ns/byte: 0.1991
+        ns/op: 1631
     Rule/gitlab_ci_project:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2049
-        ns/op: 1679
+        ns/byte: 0.1974
+        ns/op: 1617
     Rule/gitlab_cicd:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2046
-        ns/op: 1676
+        ns/byte: 0.1998
+        ns/op: 1637
     Rule/gitlab_incoming_mail:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2011
-        ns/op: 1647
+        ns/byte: 0.2012
+        ns/op: 1648
     Rule/gitlab_oauth_secret:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2026
-        ns/op: 1660
+        ns/byte: 0.1993
+        ns/op: 1632
     Rule/gitlab_pat:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 0.2033
-        ns/op: 1665
+        B/op: 48
+        allocs/op: 1
+        ns/byte: 0.07127
+        ns/op: 583.8
     Rule/gitlab_runner_registration:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2043
-        ns/op: 1674
+        ns/byte: 0.1972
+        ns/op: 1615
     Rule/gitlab_trigger:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2027
-        ns/op: 1660
+        ns/byte: 0.1993
+        ns/op: 1633
     Rule/go_import_path:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2023
-        ns/op: 1657
+        ns/byte: 0.1967
+        ns/op: 1611
     Rule/go_module_path:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2024
-        ns/op: 1658
+        ns/byte: 0.1988
+        ns/op: 1628
     Rule/google_api_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2125
-        ns/op: 1740
+        ns/byte: 0.2001
+        ns/op: 1639
     Rule/huggingface_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.3008
-        ns/op: 2464
+        ns/byte: 0.2925
+        ns/op: 2396
     Rule/ip_address:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.199
-        ns/op: 18017
+        ns/byte: 2.082
+        ns/op: 17058
     Rule/jwk_private_member:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.146
-        ns/op: 17578
+        ns/byte: 2.073
+        ns/op: 16980
     Rule/jwt_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.5536
-        ns/op: 4535
+        ns/byte: 0.5489
+        ns/op: 4496
     Rule/key_name_secret:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 2.176
-        ns/op: 17828
+        B/op: 824
+        allocs/op: 13
+        ns/byte: 2.898
+        ns/op: 23742
     Rule/mailchimp_api_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.142
-        ns/op: 17545
+        ns/byte: 2.079
+        ns/op: 17030
     Rule/npm_auth_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.21
-        ns/op: 1720
+        ns/byte: 0.1975
+        ns/op: 1618
     Rule/npm_repo_url:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2063
-        ns/op: 1690
+        ns/byte: 0.1956
+        ns/op: 1602
     Rule/npm_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.3605
-        ns/op: 2953
+        ns/byte: 0.3707
+        ns/op: 3037
     Rule/openai_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.3789
-        ns/op: 3104
+        ns/byte: 0.3951
+        ns/op: 3237
     Rule/openai_project_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.3804
-        ns/op: 3116
+        ns/byte: 0.3888
+        ns/op: 3185
     Rule/peasant_host_slug:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.201
-        ns/op: 1646
+        ns/byte: 0.1965
+        ns/op: 1610
     Rule/phone_us:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.144
-        ns/op: 17560
+        ns/byte: 2.083
+        ns/op: 17064
     Rule/private_key_block:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 2.216
-        ns/op: 18153
+        B/op: 48
+        allocs/op: 1
+        ns/byte: 0.03725
+        ns/op: 305.2
     Rule/pypi_api_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2793
-        ns/op: 2288
+        ns/byte: 0.2802
+        ns/op: 2296
     Rule/pypi_test_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2851
-        ns/op: 2336
+        ns/byte: 0.2798
+        ns/op: 2292
     Rule/sendgrid_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2101
-        ns/op: 1721
+        ns/byte: 0.1988
+        ns/op: 1628
     Rule/slack_token:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 0.5256
-        ns/op: 4306
+        B/op: 48
+        allocs/op: 1
+        ns/byte: 1.571
+        ns/op: 12872
     Rule/slack_webhook_url:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 0.5425
-        ns/op: 4444
+        B/op: 48
+        allocs/op: 1
+        ns/byte: 1.619
+        ns/op: 13262
     Rule/square_oauth_secret:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.3845
-        ns/op: 3150
+        ns/byte: 0.3895
+        ns/op: 3190
     Rule/ssn:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.131
-        ns/op: 17454
+        ns/byte: 2.069
+        ns/op: 16946
     Rule/stripe_key:
-        B/op: 64
-        allocs/op: 2
-        ns/byte: 2.125
-        ns/op: 17409
+        B/op: 48
+        allocs/op: 1
+        ns/byte: 0.03732
+        ns/op: 305.7
     Rule/supabase_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.3919
-        ns/op: 3211
+        ns/byte: 0.3888
+        ns/op: 3185
     Rule/telegram_bot_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.141
-        ns/op: 17536
+        ns/byte: 2.08
+        ns/op: 17042
     Rule/twilio_auth_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2069
-        ns/op: 1695
+        ns/byte: 0.1983
+        ns/op: 1624
     Rule/twilio_key:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2135
-        ns/op: 1749
+        ns/byte: 0.1998
+        ns/op: 1637
     Rule/unix_home_path:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2111
-        ns/op: 1729
+        ns/byte: 0.1965
+        ns/op: 1610
     Rule/unix_home_path_spaced:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2087
-        ns/op: 1710
+        ns/byte: 0.1959
+        ns/op: 1604
     Rule/url_query_secret:
         B/op: 64
         allocs/op: 2
-        ns/byte: 2.172
-        ns/op: 17792
+        ns/byte: 2.067
+        ns/op: 16932
     Rule/vercel_token:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.2108
-        ns/op: 1727
+        ns/byte: 0.1983
+        ns/op: 1624
     Rule/windows_home_path:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.5189
-        ns/op: 4251
+        ns/byte: 0.4882
+        ns/op: 3999
     Rule/windows_home_path_spaced:
         B/op: 64
         allocs/op: 2
-        ns/byte: 0.5112
-        ns/op: 4187
+        ns/byte: 0.4872
+        ns/op: 3991
     RuleCompile/access_code:
         B/op: 112
         allocs/op: 1
-        ns/op: 93290
+        ns/op: 93984
     RuleCompile/anthropic_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 25333
+        ns/op: 24682
     RuleCompile/artifactory_api_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 12865
+        ns/op: 12689
     RuleCompile/artifactory_password:
         B/op: 112
         allocs/op: 1
-        ns/op: 12177
+        ns/op: 12073
     RuleCompile/authorization_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 74870
+        ns/op: 73713
     RuleCompile/aws_access_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 20698
+        ns/op: 20112
     RuleCompile/aws_secret_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 70808
+        ns/op: 68749
     RuleCompile/azure_storage_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 88434
+        ns/op: 87088
     RuleCompile/basic_auth:
         B/op: 112
         allocs/op: 1
-        ns/op: 55278
+        ns/op: 53375
     RuleCompile/basic_auth_uri:
         B/op: 112
         allocs/op: 1
-        ns/op: 16628
+        ns/op: 16133
     RuleCompile/bearer_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 53632
+        ns/op: 51338
     RuleCompile/claude_project_slug:
         B/op: 112
         allocs/op: 1
-        ns/op: 13047
+        ns/op: 12286
     RuleCompile/cookie_header:
         B/op: 112
         allocs/op: 1
-        ns/op: 62904
+        ns/op: 56827
     RuleCompile/credit_card:
         B/op: 112
         allocs/op: 1
-        ns/op: 11631
+        ns/op: 10443
     RuleCompile/curl_user_password:
         B/op: 112
         allocs/op: 1
-        ns/op: 80505
+        ns/op: 75154
     RuleCompile/discord_bot_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 51908
+        ns/op: 52629
     RuleCompile/docker_image_ref:
         B/op: 112
         allocs/op: 1
-        ns/op: 13679
+        ns/op: 12679
     RuleCompile/email:
         B/op: 112
         allocs/op: 1
-        ns/op: 8938
+        ns/op: 8051
     RuleCompile/generic_api_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 51119
+        ns/op: 49273
     RuleCompile/ghcr_image_ref:
         B/op: 112
         allocs/op: 1
-        ns/op: 11457
+        ns/op: 10531
     RuleCompile/git_branch_output:
         B/op: 112
         allocs/op: 1
-        ns/op: 10766
+        ns/op: 9644
     RuleCompile/git_remote_https:
         B/op: 112
         allocs/op: 1
-        ns/op: 23079
+        ns/op: 21621
     RuleCompile/git_remote_ssh:
         B/op: 112
         allocs/op: 1
-        ns/op: 23573
+        ns/op: 21799
     RuleCompile/github_actions_repo:
         B/op: 112
         allocs/op: 1
-        ns/op: 13107
+        ns/op: 12089
     RuleCompile/github_fine_grained_pat:
         B/op: 112
         allocs/op: 1
-        ns/op: 19761
+        ns/op: 19594
     RuleCompile/github_pat:
         B/op: 112
         allocs/op: 1
-        ns/op: 29720
+        ns/op: 28847
     RuleCompile/gitlab_agent:
         B/op: 112
         allocs/op: 1
-        ns/op: 3.65175e+06
+        ns/op: 3.663789e+06
     RuleCompile/gitlab_ci_project:
         B/op: 112
         allocs/op: 1
-        ns/op: 17622
+        ns/op: 15087
     RuleCompile/gitlab_cicd:
         B/op: 112
         allocs/op: 1
-        ns/op: 60424
+        ns/op: 60581
     RuleCompile/gitlab_incoming_mail:
         B/op: 112
         allocs/op: 1
-        ns/op: 29688
+        ns/op: 29535
     RuleCompile/gitlab_oauth_secret:
         B/op: 112
         allocs/op: 1
-        ns/op: 66538
+        ns/op: 65568
     RuleCompile/gitlab_pat:
         B/op: 112
         allocs/op: 1
-        ns/op: 65378
+        ns/op: 65192
     RuleCompile/gitlab_runner_registration:
         B/op: 112
         allocs/op: 1
-        ns/op: 61203
+        ns/op: 60911
     RuleCompile/gitlab_trigger:
         B/op: 112
         allocs/op: 1
-        ns/op: 45023
+        ns/op: 43344
     RuleCompile/go_import_path:
         B/op: 112
         allocs/op: 1
-        ns/op: 12371
+        ns/op: 11620
     RuleCompile/go_module_path:
         B/op: 112
         allocs/op: 1
-        ns/op: 12174
+        ns/op: 11328
     RuleCompile/google_api_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 32096
+        ns/op: 31765
     RuleCompile/huggingface_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 12895
+        ns/op: 12797
     RuleCompile/ip_address:
         B/op: 112
         allocs/op: 1
-        ns/op: 21081
+        ns/op: 19245
     RuleCompile/jwk_private_member:
         B/op: 112
         allocs/op: 1
-        ns/op: 38582
+        ns/op: 33553
     RuleCompile/jwt_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 24980
+        ns/op: 25099
     RuleCompile/key_name_secret:
         B/op: 112
         allocs/op: 1
-        ns/op: 185634
+        ns/op: 159135
     RuleCompile/mailchimp_api_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 21005
+        ns/op: 20939
     RuleCompile/npm_auth_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 32716
+        ns/op: 32360
     RuleCompile/npm_repo_url:
         B/op: 112
         allocs/op: 1
-        ns/op: 22551
+        ns/op: 20984
     RuleCompile/npm_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 13237
+        ns/op: 13212
     RuleCompile/openai_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 31128
+        ns/op: 30853
     RuleCompile/openai_project_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 22945
+        ns/op: 22972
     RuleCompile/peasant_host_slug:
         B/op: 112
         allocs/op: 1
-        ns/op: 11023
+        ns/op: 9925
     RuleCompile/phone_us:
         B/op: 112
         allocs/op: 1
-        ns/op: 13246
+        ns/op: 12334
     RuleCompile/private_key_block:
         B/op: 112
         allocs/op: 1
-        ns/op: 25201
+        ns/op: 24932
     RuleCompile/pypi_api_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 82606
+        ns/op: 82530
     RuleCompile/pypi_test_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 95030
+        ns/op: 95046
     RuleCompile/sendgrid_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 57675
+        ns/op: 55292
     RuleCompile/slack_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 10874
+        ns/op: 10411
     RuleCompile/slack_webhook_url:
         B/op: 112
         allocs/op: 1
-        ns/op: 35278
+        ns/op: 33960
     RuleCompile/square_oauth_secret:
         B/op: 112
         allocs/op: 1
-        ns/op: 48784
+        ns/op: 48442
     RuleCompile/ssn:
         B/op: 112
         allocs/op: 1
-        ns/op: 7544
+        ns/op: 7052
     RuleCompile/stripe_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 19825
+        ns/op: 19802
     RuleCompile/supabase_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 23788
+        ns/op: 23295
     RuleCompile/telegram_bot_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 41613
+        ns/op: 41882
     RuleCompile/twilio_auth_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 16215
+        ns/op: 15811
     RuleCompile/twilio_key:
         B/op: 112
         allocs/op: 1
-        ns/op: 16122
+        ns/op: 15846
     RuleCompile/unix_home_path:
         B/op: 112
         allocs/op: 1
-        ns/op: 10511
+        ns/op: 9459
     RuleCompile/unix_home_path_spaced:
         B/op: 112
         allocs/op: 1
-        ns/op: 14783
+        ns/op: 13802
     RuleCompile/url_query_secret:
         B/op: 112
         allocs/op: 1
-        ns/op: 64409
+        ns/op: 57703
     RuleCompile/vercel_token:
         B/op: 112
         allocs/op: 1
-        ns/op: 22522
+        ns/op: 22562
     RuleCompile/windows_home_path:
         B/op: 112
         allocs/op: 1
-        ns/op: 12945
+        ns/op: 11863
     RuleCompile/windows_home_path_spaced:
         B/op: 112
         allocs/op: 1
-        ns/op: 18283
+        ns/op: 16812
     large_64mib_plus_1kib/Full:
-        B/op: 2.18156784e+08
-        allocs/op: 524
-        ns/byte: 96.55
-        ns/op: 6.479209931e+09
+        B/op: 2.18223128e+08
+        allocs/op: 645
+        ns/byte: 50.71
+        ns/op: 3.40310661e+09
     large_64mib_plus_1kib/Residue:
         B/op: 4168
         allocs/op: 226
-        ns/byte: 39.13
-        ns/op: 2.62585351e+09
+        ns/byte: 39.25
+        ns/op: 2.633827572e+09
     large_64mib_plus_1kib/WholeSet:
-        B/op: 6344
-        allocs/op: 300
-        ns/byte: 59.64
-        ns/op: 4.002404789e+09
+        B/op: 7696
+        allocs/op: 293
+        ns/byte: 52.02
+        ns/op: 3.490879739e+09
     metadata_192b/Full:
-        B/op: 28528
-        allocs/op: 136
-        ns/byte: 280.8
-        ns/op: 53911
+        B/op: 27488
+        allocs/op: 71
+        ns/byte: 163.6
+        ns/op: 31420
     metadata_192b/Residue:
         B/op: 896
         allocs/op: 56
-        ns/byte: 89.55
-        ns/op: 17194
+        ns/byte: 84.87
+        ns/op: 16294
     metadata_192b/WholeSet:
-        B/op: 1288
-        allocs/op: 74
-        ns/byte: 139.1
-        ns/op: 26708
+        B/op: 1144
+        allocs/op: 65
+        ns/byte: 112.6
+        ns/op: 21619
     tool_8kib/Full:
-        B/op: 55738
-        allocs/op: 143
-        ns/byte: 105.8
-        ns/op: 866706
+        B/op: 64012
+        allocs/op: 96
+        ns/byte: 54.33
+        ns/op: 445109
     tool_8kib/Residue:
         B/op: 896
         allocs/op: 56
-        ns/byte: 40.25
-        ns/op: 329714
+        ns/byte: 39
+        ns/op: 319509
     tool_8kib/WholeSet:
-        B/op: 1521
-        allocs/op: 78
-        ns/byte: 61.8
-        ns/op: 506286
+        B/op: 2498
+        allocs/op: 84
+        ns/byte: 53.38
+        ns/op: 437285

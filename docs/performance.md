@@ -28,18 +28,16 @@ baseline, not a model of every transcript's match density.
 
 ## What is measured
 
-- `Construction`: the public Standard constructor, including all engine-specific
-  built-in compilation (plus residue compilation when enabled); one construction per operation.
+- `Construction`: the public Standard constructor (`WithResidue(false)` default, excluding residue compilation); one construction per operation.
 - `WholeSet`: all built-in rules (including rules inactive at Standard), using
   the canonical detector with filters and offsets. Every rule has a separate
   8-KiB scan budget and compile budget. Rule membership is checked in `make check`,
   so a new rule cannot ship without being priced.
-- `Full`: the public Standard `RedactText`, including reporting (and residue scan when enabled).
+- `Full`: the public Standard `RedactText` (`WithResidue(false)` default), including reporting.
   It is not falsely described as activating Maximum-only rules.
-- `Residue`: the advisory residue scanner on the literal expected
-  redacted output (using the redactor's detector when active or a standalone
-  engine-backed detector otherwise), normalized to original input bytes. Its time
-  divided by Full time is a separately measured wall-time share, not a CPU profile.
+- `Residue`: the opt-in `WithResidue(true)` advisory residue scanner on the literal expected
+  redacted output, normalized to original input bytes. Its time divided by default Full
+  time compares two separate stages and is not a CPU profile.
 
 Every scan reports `ns/byte`, `B/op`, and `allocs/op`. The report includes medians
 of five samples, the sum of median Full times for one corpus pass, construction

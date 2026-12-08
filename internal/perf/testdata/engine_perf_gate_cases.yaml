@@ -10,6 +10,7 @@
     {"name": "ci_reports_time_only", "factor": 3, "unit": "ns/op", "timing": false, "fails": false}
   ],
   "baseline": {
+    "engine": "go-re2",
     "required_names": ["Construction"],
     "baselines": {"Construction": {"ns/op": 1000000, "B/op": 10000, "allocs/op": 100}},
     "time_factor": 2,

@@ -1,5 +1,7 @@
 version: 1
 go:
   roots: [.]
+typed:
+  goClosedSetLiteral: true
 schema:
   module: github.com/peasant-labs/schema

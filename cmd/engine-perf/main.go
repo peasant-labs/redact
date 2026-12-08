@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -51,7 +52,7 @@ func run(args []string) int {
 	start := time.Now()
 	cmd := exec.CommandContext(ctx, "go", benchArgs...)
 	cmd.Dir = *dir
-	cmd.Env = append(os.Environ(), "REDACT_PERF=1")
+	cmd.Env = perf.SubprocessEnv(os.Environ())
 	output, err := cmd.CombinedOutput()
 	fmt.Print(string(output))
 	if ctx.Err() != nil {
@@ -70,14 +71,18 @@ func run(args []string) int {
 	}
 	fmt.Print(perf.Report(rows, time.Since(start)))
 
-	budget, err := perf.Load(*budgetPath)
+	resolvedBudgetPath := *budgetPath
+	if *budgetPath == defaultBudgetPath && *dir != "." && !filepath.IsAbs(*budgetPath) {
+		resolvedBudgetPath = filepath.Join(*dir, *budgetPath)
+	}
+	budget, err := perf.Load(resolvedBudgetPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "engine performance gate failed: %v\n", err)
 		return 1
 	}
 	if *record {
 		perf.Record(&budget, rows)
-		if err := perf.Write(*budgetPath, budget); err != nil {
+		if err := perf.Write(resolvedBudgetPath, budget); err != nil {
 			fmt.Fprintf(os.Stderr, "engine performance gate failed: %v\n", err)
 			return 1
 		}
