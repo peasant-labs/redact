@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/peasant-labs/redact/internal/perf"
 	"gopkg.in/yaml.v3"
 )
 
@@ -41,7 +42,13 @@ type enginePerfFixtures struct {
 const (
 	enginePerfCorpusFixturePath = "testdata/engine_perf_corpus.yaml"
 	enginePerfBudgetFixturePath = "testdata/engine_perf_budget.yaml"
+
+	realCorpusMaxFiles      = 16
+	realCorpusMaxFileBytes  = 64 << 20 // one engine chunk (DefaultMaxInputBytesPolicy.ChunkBytes)
+	realCorpusMaxTotalBytes = 2 * realCorpusMaxFileBytes
 )
+
+var enginePerfEnv = perf.ParseEnv(os.LookupEnv)
 
 func loadEnginePerfFixtures(tb testing.TB) enginePerfFixtures {
 	tb.Helper()
@@ -98,28 +105,42 @@ func (c enginePerfCorpus) build() (string, string) {
 }
 
 func TestEnginePerfCorpusParity(t *testing.T) {
-	if os.Getenv("REDACT_PERF") == "1" && selectEngine().Identity() != engineGoRE2 {
+	if enginePerfEnv.GateEnabled && selectEngine().Identity() != EngineGoRE2 {
 		t.Fatal("make perf prices go-re2; clear GOFLAGS build tags before comparing its baseline")
 	}
 	for _, c := range loadEnginePerfFixtures(t).Corpora {
 		t.Run(c.Name, func(t *testing.T) {
-			if c.Bytes > 64<<20 && os.Getenv("REDACT_PERF") != "1" {
-				t.Skip("large corpus parity runs in make perf, outside the ordinary race suite")
+			if c.Bytes > DefaultMaxInputBytesPolicy.ChunkBytes && !enginePerfEnv.GateEnabled {
+				t.Skip("multi-chunk corpus parity runs in make perf, outside the ordinary race suite")
 			}
 			input, want := c.build()
-			r := mustNewRedactor(t, Standard, nil)
-			if got := r.RedactText(input); got != want {
-				t.Fatalf("%s: redacted bytes differ from literal golden; input=%d output=%d expected=%d bytes (content intentionally omitted)", c.Name, len(input), len(got), len(want))
-			}
 			counts := make(map[string]int)
 			for _, p := range c.Plants {
 				counts[p.Rule]++
 			}
-			if got := r.Report().Counts; !reflect.DeepEqual(got, counts) {
-				t.Fatalf("%s: counts=%v, planted=%v; a faster scan must not redact less", c.Name, got, counts)
+			for _, tc := range []struct {
+				name       string
+				opts       []Option
+				wantStatus ResidueScanStatus
+			}{
+				{name: "default_residue_off", opts: nil, wantStatus: ResidueScanDisabled},
+				{name: "opt_in_residue_on", opts: []Option{WithResidue(true)}, wantStatus: ResidueScanRan},
+			} {
+				r := mustNewRedactor(t, Standard, nil, tc.opts...)
+				if got := r.RedactText(input); got != want {
+					t.Fatalf("%s (%s): redacted bytes differ from literal golden; input=%d output=%d expected=%d bytes (content intentionally omitted)", c.Name, tc.name, len(input), len(got), len(want))
+				}
+				report := r.Report()
+				if report.ScanStatus != tc.wantStatus {
+					t.Fatalf("%s (%s): ScanStatus=%q, want %q", c.Name, tc.name, report.ScanStatus, tc.wantStatus)
+				}
+				if !reflect.DeepEqual(report.Counts, counts) {
+					t.Fatalf("%s (%s): counts=%v, planted=%v; a faster scan must not redact less", c.Name, tc.name, report.Counts, counts)
+				}
 			}
 			// All built-in rules, including those not active at Standard, are priced.
-			all := allTableMatches(t, r.(*DefaultRedactor), input)
+			r := mustNewRedactor(t, Standard, nil).(*DefaultRedactor)
+			all := allTableMatches(t, r, input)
 			allCounts := make(map[string]int)
 			for _, m := range all {
 				allCounts[m.Rule]++
@@ -134,23 +155,14 @@ func TestEnginePerfCorpusParity(t *testing.T) {
 //go:embed testdata/engine_perf_budget.yaml
 var enginePerfBudgetData []byte
 
-type enginePerfBudget struct {
-	Engine           string                        `yaml:"engine"`
-	TimeFactor       float64                       `yaml:"time_factor"`
-	AllocationFactor float64                       `yaml:"allocation_factor"`
-	AllocationSlack  map[string]float64            `yaml:"allocation_slack"`
-	RequiredNames    []string                      `yaml:"required_names"`
-	Baselines        map[string]map[string]float64 `yaml:"baselines"`
-}
-
 func TestEnginePerfBudgetCoverage(t *testing.T) {
-	var budget enginePerfBudget
+	var budget perf.Budget
 	decoder := yaml.NewDecoder(bytes.NewReader(enginePerfBudgetData))
 	decoder.KnownFields(true)
 	if err := decoder.Decode(&budget); err != nil {
 		t.Fatal(err)
 	}
-	if budget.Engine != string(engineGoRE2) || budget.TimeFactor < 1 || budget.AllocationFactor < 1 {
+	if budget.Engine != string(EngineGoRE2) || budget.TimeFactor < 1 || budget.AllocationFactor < 1 {
 		t.Fatal("restore the reviewed go-re2 budget identity and relative factors >= 1")
 	}
 	expected := enginePerfBenchmarkNames(loadEnginePerfFixtures(t))
@@ -160,18 +172,15 @@ func TestEnginePerfBudgetCoverage(t *testing.T) {
 	names := make([]string, 0, len(budget.Baselines))
 	for name, metrics := range budget.Baselines {
 		names = append(names, name)
-		units := []string{"ns/op", "B/op", "allocs/op"}
-		if !strings.HasPrefix(name, "RuleCompile/") && name != "Construction" {
-			units = append(units, "ns/byte")
-		}
-		for _, unit := range units {
+		units := perf.UnitsFor(name)
+		for unit := range units {
 			value, ok := metrics[unit]
-			if !ok || value < 0 || math.IsNaN(value) || math.IsInf(value, 0) || (strings.HasPrefix(unit, "ns/") && value == 0) {
+			if !ok || value < 0 || math.IsNaN(value) || math.IsInf(value, 0) || ((unit == perf.UnitNsPerOp || unit == perf.UnitNsPerByte) && value == 0) {
 				t.Errorf("%s: missing/invalid %s; record a measured baseline before shipping this rule", name, unit)
 			}
 		}
 		if len(metrics) != len(units) {
-			t.Errorf("%s: unexpected budget units; keep only ns/op, ns/byte for scans, B/op and allocs/op", name)
+			t.Errorf("%s: unexpected budget units; keep only %v", name, units)
 		}
 	}
 	if err := requireFixtureNames(enginePerfBudgetFixturePath, "baselines", expected, names); err != nil {
@@ -182,7 +191,7 @@ func TestEnginePerfBudgetCoverage(t *testing.T) {
 // TestEngineBudgetRealCorpus is an explicit, bounded diagnostic, not a portable
 // budget oracle. Never print file names, input, output, matches or warnings.
 func TestEngineBudgetRealCorpus(t *testing.T) {
-	dir := os.Getenv("PEASANT_REDACT_CORPUS_DIR")
+	dir := enginePerfEnv.ApprovedCorpusDir
 	if dir == "" {
 		t.Skip("real corpus is opt-in; set PEASANT_REDACT_CORPUS_DIR only for an approved local corpus")
 	}
@@ -191,22 +200,20 @@ func TestEngineBudgetRealCorpus(t *testing.T) {
 		t.Fatal("cannot enumerate the explicitly selected local corpus; verify its directory permissions")
 	}
 	r := mustNewRedactor(t, Standard, nil)
-	const perFile = 64 << 20
-	const totalLimit = 128 << 20
 	var total, files int
 	var elapsed time.Duration
 	for _, entry := range entries {
 		if !entry.Type().IsRegular() {
 			continue // no recursion and no symlink traversal
 		}
-		if files == 16 || total >= totalLimit {
+		if files == realCorpusMaxFiles || total >= realCorpusMaxTotalBytes {
 			break
 		}
 		f, err := os.Open(filepath.Join(dir, entry.Name()))
 		if err != nil {
 			t.Fatal("cannot open an approved corpus file; verify local read permissions")
 		}
-		limit := min(perFile, totalLimit-total)
+		limit := min(realCorpusMaxFileBytes, realCorpusMaxTotalBytes-total)
 		data, readErr := io.ReadAll(io.LimitReader(f, int64(limit)+1))
 		closeErr := f.Close()
 		if readErr != nil || closeErr != nil {
@@ -253,8 +260,12 @@ var (
 )
 
 // BenchmarkEnginePerf exercises the selected production engine. Construction is
-// excluded from warm scans; Full includes the real advisory residue path.
+// excluded from warm scans; Full measures default Standard RedactText
+// (residue off), and Residue measures opt-in WithResidue(true) scanning.
 func BenchmarkEnginePerf(b *testing.B) {
+	if enginePerfEnv.GateEnabled && selectEngine().Identity() != EngineGoRE2 {
+		b.Fatal("make perf prices go-re2; clear GOFLAGS build tags before comparing its baseline")
+	}
 	f := loadEnginePerfFixtures(b)
 	b.Run("Construction", func(b *testing.B) {
 		b.ReportAllocs()
@@ -269,18 +280,8 @@ func BenchmarkEnginePerf(b *testing.B) {
 	for _, c := range f.Corpora {
 		input, golden := c.build()
 		r := mustNewRedactor(b, Standard, nil).(*DefaultRedactor)
-		detector := r.residueDetector
-		if detector == nil {
-			e := selectEngine()
-			patterns, err := compileRulePatterns(e, nil, nil, ResidueRules)
-			if err != nil {
-				b.Fatal(err)
-			}
-			detector = &DefaultResidueDetector{
-				patterns: patterns,
-				scans:    newPatternScanner(DefaultMaxInputBytesPolicy, e, nil, nil, ResidueRules),
-			}
-		}
+		residueRedactor := mustNewRedactor(b, Standard, nil, WithResidue(true)).(*DefaultRedactor)
+		detector := residueRedactor.residueDetector
 		b.Run(c.Name, func(b *testing.B) {
 			b.Run("WholeSet", func(b *testing.B) {
 				b.ReportAllocs()

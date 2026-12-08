@@ -364,3 +364,53 @@ func cloneRow(row Row) Row {
 	}
 	return cloned
 }
+
+func TestParseEnvAndSubprocessEnv(t *testing.T) {
+	lookupFrom := func(m map[EnvVar]string) func(string) (string, bool) {
+		return func(key string) (string, bool) {
+			val, ok := m[EnvVar(key)]
+			return val, ok
+		}
+	}
+
+	if cfg := ParseEnv(lookupFrom(nil)); cfg.GateEnabled || cfg.ApprovedCorpusDir != "" {
+		t.Fatalf("empty env = %+v; want GateEnabled=false and empty ApprovedCorpusDir", cfg)
+	}
+	for _, tc := range []struct {
+		raw  string
+		want bool
+	}{
+		{raw: string(GateModeEnabled), want: true},
+		{raw: " " + string(GateModeEnabled) + " ", want: true},
+		{raw: "0", want: false},
+		{raw: "true", want: false},
+		{raw: "", want: false},
+	} {
+		cfg := ParseEnv(lookupFrom(map[EnvVar]string{EnvGateMode: tc.raw}))
+		if cfg.GateEnabled != tc.want {
+			t.Errorf("ParseEnv(%q).GateEnabled = %v; want %v", tc.raw, cfg.GateEnabled, tc.want)
+		}
+	}
+
+	dirCfg := ParseEnv(lookupFrom(map[EnvVar]string{EnvApprovedCorpusDir: "  /tmp/corpus  "}))
+	if dirCfg.ApprovedCorpusDir != "/tmp/corpus" {
+		t.Fatalf("ApprovedCorpusDir = %q; want /tmp/corpus", dirCfg.ApprovedCorpusDir)
+	}
+
+	base := []string{"PATH=/usr/bin"}
+	out := SubprocessEnv(base)
+	if len(base) != 1 || base[0] != "PATH=/usr/bin" {
+		t.Fatalf("SubprocessEnv mutated base slice: %v", base)
+	}
+	parsed := ParseEnv(func(key string) (string, bool) {
+		for _, entry := range out {
+			if k, v, ok := strings.Cut(entry, "="); ok && k == key {
+				return v, true
+			}
+		}
+		return "", false
+	})
+	if !parsed.GateEnabled {
+		t.Fatalf("SubprocessEnv(%v) did not round-trip GateEnabled=true via ParseEnv", out)
+	}
+}

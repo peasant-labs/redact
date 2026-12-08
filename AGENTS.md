@@ -7,7 +7,9 @@ guard). The module requires `github.com/peasant-labs/schema` at the version in
 
 ## Static guard
 
-`make check-unstring` runs `unstring` v0.0.4 over this module. It needs Go 1.26+
+`make check-unstring` runs `unstring` v0.4.0 over this module (including
+`typed.goClosedSetLiteral: true` across both production and `_test.go` files,
+which cannot be suppressed by baselines or markers). It needs Go 1.26+
 and ast-grep 0.51.2 on `PATH`. This repository has no flake, so a contributor
 outside the workspace dev shell installs that pin with `npm install --global @ast-grep/cli@0.51.2`.
 `make check` runs that same command and stops when the guard fails.
@@ -24,4 +26,4 @@ least three words after the em dash. `closed-set-literal` and
 must carry a `Code generated … DO NOT EDIT` header.
 
 The tool contract is
-[infra/unstring/README.md](https://github.com/peasant-labs/infra/blob/unstring/v0.0.4/unstring/README.md).
+[infra/unstring/README.md](https://github.com/peasant-labs/infra/blob/unstring/v0.4.0/unstring/README.md).

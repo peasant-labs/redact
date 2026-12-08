@@ -4,6 +4,7 @@
 package perf
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"os"
@@ -28,6 +29,57 @@ const (
 // Samples is the number of benchmark runs each row must report. A median of an
 // even count is ambiguous, so the gate requires an odd count and never fewer.
 const Samples = 5
+
+// EnvVar identifies an environment variable read or set by the engine
+// performance harness.
+type EnvVar string
+
+const (
+	// EnvGateMode enables the full engine performance and multi-chunk parity
+	// gate when invoked by cmd/engine-perf (`make perf`).
+	EnvGateMode EnvVar = "REDACT_PERF"
+	// EnvApprovedCorpusDir points TestEngineBudgetRealCorpus at an explicit,
+	// maintainer-approved local corpus directory.
+	EnvApprovedCorpusDir EnvVar = "PEASANT_REDACT_CORPUS_DIR"
+)
+
+// GateModeValue is the typed wire value read from EnvGateMode. Only one
+// non-empty member is declared so typed.goClosedSetLiteral enforces it by Go
+// type without flagging unrelated "1" literals across unrelated packages.
+type GateModeValue string
+
+const (
+	// GateModeUnset represents an unset or non-enabled EnvGateMode value.
+	GateModeUnset GateModeValue = ""
+	// GateModeEnabled enables the full multi-chunk parity and perf gate.
+	GateModeEnabled GateModeValue = "1"
+)
+
+// EnvConfig holds the parsed performance-harness environment, read once at
+// process initialization rather than queried via os.Getenv at call sites.
+type EnvConfig struct {
+	GateEnabled       bool
+	ApprovedCorpusDir string
+}
+
+// ParseEnv parses the performance-harness environment variables once using
+// lookup (typically os.LookupEnv).
+func ParseEnv(lookup func(string) (string, bool)) EnvConfig {
+	rawGate, _ := lookup(string(EnvGateMode))
+	rawDir, _ := lookup(string(EnvApprovedCorpusDir))
+	return EnvConfig{
+		GateEnabled:       GateModeValue(strings.TrimSpace(rawGate)) == GateModeEnabled,
+		ApprovedCorpusDir: strings.TrimSpace(rawDir),
+	}
+}
+
+// SubprocessEnv returns a copy of base with EnvGateMode enabled for the
+// benchmark subprocess launched by cmd/engine-perf.
+func SubprocessEnv(base []string) []string {
+	out := make([]string, len(base), len(base)+1)
+	copy(out, base)
+	return append(out, string(EnvGateMode)+"="+string(GateModeEnabled))
+}
 
 // Row holds one median per benchmark unit.
 type Row map[string]float64
@@ -121,6 +173,9 @@ func UnitsFor(name string) map[string]struct{} {
 // Compare returns one message per regression. A malformed budget or a changed
 // benchmark membership is an error rather than a regression.
 func Compare(rows Rows, budget Budget, timing bool) ([]string, error) {
+	if strings.TrimSpace(budget.Engine) == "" {
+		return nil, fmt.Errorf("engine: restore a non-empty reviewed engine identity")
+	}
 	if !finite(budget.TimeFactor) || budget.TimeFactor < 1 {
 		return nil, fmt.Errorf("time_factor: restore a reviewed finite relative factor >= 1")
 	}
@@ -225,7 +280,9 @@ func Load(path string) (Budget, error) {
 		return Budget{}, fmt.Errorf("read budget %s: %w", path, err)
 	}
 	var budget Budget
-	if err := yaml.Unmarshal(data, &budget); err != nil {
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&budget); err != nil {
 		return Budget{}, fmt.Errorf("parse budget %s: %w", path, err)
 	}
 	return budget, nil
@@ -264,7 +321,7 @@ func Report(rows Rows, elapsed time.Duration) string {
 	}
 	fmt.Fprintf(&b, "corpus wall time (one warm Full pass, sum of medians): %.6fs\n", corpusNS/1e9)
 	if corpusNS > 0 {
-		fmt.Fprintf(&b, "residue scan share of Full wall time: %.2f%% (separately measured stages; not a CPU profile)\n",
+		fmt.Fprintf(&b, "residue scan wall time vs default Full: %.2f%% (opt-in residue stage vs default residue-off Full; not a CPU profile)\n",
 			100*residueNS/corpusNS)
 		fmt.Fprintf(&b, "construction: %.3fms; %.3f%% of one constructed corpus run\n",
 			construction/1e6, 100*construction/(construction+corpusNS))
