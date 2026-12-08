@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.0
+
+- make the residue scan opt-in, default off, and report scan status (#77)
+- lead vendor-token rules with their longest literal (#76)
+- clean Antigravity CLI prompt wrappers (#114)
+
 ## v0.1.9
 
 - keep tokenizer pieces and stop a value at a twice-encoded line end (#105)
