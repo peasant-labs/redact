@@ -20,14 +20,14 @@ func TestMain(m *testing.M) {
 // Maximum-without-cgo is positively asserted by the untagged negative gate in
 // maximum_available_test.go, and the full differential is gated under cgo by
 // internal/e2e.TestFixture_MaximumDifferential.
-func mustNewRedactor(tb testing.TB, level RedactionLevel, patterns []UserPattern) Redactor {
+func mustNewRedactor(tb testing.TB, level RedactionLevel, patterns []UserPattern, opts ...Option) Redactor {
 	tb.Helper()
 	if level == Maximum && !MaximumAvailable {
 		tb.Skipf("redact: Maximum level unavailable without cgo (MaximumAvailable=false); "+
 			"this Maximum-mechanics test is exercised under CGO=1. The hard-error contract is "+
 			"asserted by TestMaximumAvailability_NoCGO. (requested level=%s)", level)
 	}
-	r, err := NewRedactor(level, patterns, XDGPaths{})
+	r, err := NewRedactor(level, patterns, XDGPaths{}, opts...)
 	if err != nil {
 		tb.Fatalf("NewRedactor: %v", err)
 	}

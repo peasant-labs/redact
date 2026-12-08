@@ -17,11 +17,16 @@ func TestEngineDefaultGoRE2(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	rResidue, err := NewRedactor(Standard, nil, XDGPaths{}, WithResidue(true))
+	if err != nil {
+		t.Fatal(err)
+	}
 	p, err := NewTitlePipeline()
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertDefaultRE2Patterns(t, r.(*DefaultRedactor).patterns, Rules, ResidueRules)
+	assertDefaultRE2Patterns(t, r.(*DefaultRedactor).patterns, Rules, nil)
+	assertDefaultRE2Patterns(t, rResidue.(*DefaultRedactor).patterns, Rules, ResidueRules)
 	assertDefaultRE2Patterns(t, p.patterns, p.rules, nil)
 	d := NewResidueDetector().(*DefaultResidueDetector)
 	assertDefaultRE2Patterns(t, d.patterns, nil, ResidueRules)

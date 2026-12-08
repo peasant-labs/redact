@@ -161,9 +161,13 @@ func TestEngineTitleCompilesOnlyTitleRules(t *testing.T) {
 	if _, exists := pipeline.patterns[pattern]; exists {
 		t.Fatal("title pattern set contains an unrelated residue pattern")
 	}
-	// Positive control: the redactor really does include advisory residue rules.
-	if r, err := newRedactorWithEngine(e, Standard, nil, XDGPaths{}); r != nil || !errors.Is(err, cause) {
-		t.Fatalf("redactor = %v, %v; want refusal from the residue compiler", r, err)
+	// Default redactor leaves residue scanning disabled and skips residue compilation.
+	if r, err := newRedactorWithEngine(e, Standard, nil, XDGPaths{}); err != nil || r.(*DefaultRedactor).residueDetector != nil {
+		t.Fatalf("default redactor = %v, %v; want nil residue detector and no residue compile", r, err)
+	}
+	// Positive control: opting in compiles advisory residue rules and hits the refusal.
+	if r, err := newRedactorWithEngine(e, Standard, nil, XDGPaths{}, WithResidue(true)); r != nil || !errors.Is(err, cause) {
+		t.Fatalf("redactor with WithResidue(true) = %v, %v; want refusal from the residue compiler", r, err)
 	}
 }
 
