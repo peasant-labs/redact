@@ -226,6 +226,9 @@ const (
 	WrapperAgentMessage       = "agent-message"
 	WrapperRecommendedPlugins = "recommended_plugins"
 	WrapperUserAction         = "user_action"
+	WrapperUserRequest        = "USER_REQUEST"
+	WrapperAdditionalMetadata = "ADDITIONAL_METADATA"
+	WrapperUserSettingsChange = "USER_SETTINGS_CHANGE"
 )
 
 // SkillBodyPrefix opens a skill body that a harness injects as a complete user
@@ -286,6 +289,11 @@ var titleWrapperRules = map[schema.Harness][]titleWrapperRule{
 	},
 	schema.HarnessOpenCode: {
 		{name: WrapperSystemContext, action: titleWrapperDrop},
+	},
+	schema.HarnessAntigravityCLI: {
+		{name: WrapperAdditionalMetadata, action: titleWrapperDrop},
+		{name: WrapperUserSettingsChange, action: titleWrapperDrop},
+		{name: WrapperUserRequest, action: titleWrapperUnwrap},
 	},
 }
 

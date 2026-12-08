@@ -5,7 +5,7 @@ retract v0.1.0-rc1 // accidentally targeted a pre-module commit; use v0.1.0-rc2 
 go 1.26.0
 
 require (
-	github.com/peasant-labs/schema v0.1.0
+	github.com/peasant-labs/schema v0.68.0
 	github.com/tree-sitter/go-tree-sitter v0.25.0
 	github.com/tree-sitter/tree-sitter-bash v0.25.1
 	github.com/tree-sitter/tree-sitter-go v0.25.0
@@ -18,7 +18,7 @@ require (
 )
 
 require (
-	github.com/dayvidpham/bestiary v0.2.9 // indirect
+	github.com/dayvidpham/bestiary v0.4.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/kr/text v0.2.0 // indirect
