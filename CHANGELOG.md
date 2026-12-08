@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.1
+
+- cut a release (#118)
+
 ## v0.2.0
 
 - make the residue scan opt-in, default off, and report scan status (#77)
