@@ -1,6 +1,7 @@
 package redact
 
 import (
+	"bytes"
 	_ "embed"
 	"fmt"
 	"strings"
@@ -8,6 +9,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 )
+
+const rulesFixturePath = "testdata/rules.yaml"
 
 //go:embed testdata/rules.yaml
 var ruleFixtureData []byte
@@ -59,8 +62,8 @@ type ruleFixtures struct {
 }
 
 var expectedRuleFamilyCounts = map[string]int{
-	"artifactory_api_token": 16, "artifactory_password": 12, "azure_storage_key": 5,
-	"discord_bot_token": 12, "gitlab_pat": 13, "gitlab_runner_registration": 6,
+	"artifactory_api_token": 17, "artifactory_password": 13, "azure_storage_key": 5,
+	"discord_bot_token": 12, "gitlab_pat": 15, "gitlab_runner_registration": 6,
 	"gitlab_cicd": 7, "gitlab_incoming_mail": 6, "gitlab_trigger": 5,
 	"gitlab_agent": 5, "gitlab_oauth_secret": 5, "mailchimp_api_key": 7,
 	"npm_auth_token": 10, "pypi_api_token": 5, "pypi_test_token": 4,
@@ -70,13 +73,44 @@ var expectedRuleFamilyCounts = map[string]int{
 	"vercel_token": 7, "supabase_token": 4, "authorization_token": 6,
 	"curl_user_password": 8, "jwk_private_member": 6,
 	"google_api_key": 4, "openai_project_key": 9,
+	"github_pat": 6, "aws_access_key": 6, "slack_token": 5,
+	"slack_webhook_url": 6, "stripe_key": 6, "private_key_block": 6,
+}
+
+var expectedResidueNames = []string{
+	"artifactory_api_token", "artifactory_password", "azure_storage_key",
+	"discord_bot_token", "gitlab_pat", "gitlab_runner_registration",
+	"gitlab_cicd", "gitlab_incoming_mail", "gitlab_trigger",
+	"gitlab_agent", "gitlab_oauth_secret", "mailchimp_api_key",
+	"npm_auth_token", "pypi_token", "pypi_test_token",
+	"square_oauth_secret", "telegram_bot_token", "github_fine_grained_pat",
+	"npm_token", "huggingface_token", "vercel_token", "supabase_token",
+	"google_api_key", "supabase_secret_key", "openai_service_account_key",
+	"openai_admin_key",
+}
+
+var expectedAWSFilterNames = []string{
+	"file_path_no_context", "real_key_with_context", "akia_nearby",
+	"sequential_string", "bare_base64", "key_at_end",
+	"keyword_inside_window", "keyword_outside_window",
+}
+
+var expectedExtractBase64Names = []string{
+	"trailing_space", "trailing_newline", "trailing_colon",
+	"base64_padding", "end_of_string", "empty",
+}
+
+var expectedHomePathNames = []string{
+	"dual_path_keeps_alice", "spaced_username_rejects_prefix",
 }
 
 func mustLoadRuleFixtures(t *testing.T) ruleFixtures {
 	t.Helper()
 	var fixtures ruleFixtures
-	if err := yaml.Unmarshal(ruleFixtureData, &fixtures); err != nil {
-		t.Fatalf("parse testdata/rules.yaml: %v; fix the YAML syntax", err)
+	decoder := yaml.NewDecoder(bytes.NewReader(ruleFixtureData))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&fixtures); err != nil {
+		t.Fatalf("parse %s: %v; fix the YAML syntax", rulesFixturePath, err)
 	}
 	if err := validateRuleFixtures(fixtures); err != nil {
 		t.Fatal(err)
@@ -86,10 +120,32 @@ func mustLoadRuleFixtures(t *testing.T) ruleFixtures {
 
 func validateRuleFixtures(fixtures ruleFixtures) error {
 	if len(fixtures.Rules) != len(expectedRuleFamilyCounts) {
-		return fmt.Errorf("testdata/rules.yaml loaded %d rule families, want %d; restore the missing or extra family", len(fixtures.Rules), len(expectedRuleFamilyCounts))
+		return fmt.Errorf("%s loaded %d rule families, want %d; restore the missing or extra family", rulesFixturePath, len(fixtures.Rules), len(expectedRuleFamilyCounts))
 	}
-	if len(fixtures.Residues) != 26 || len(fixtures.AWSFilters) != 8 || len(fixtures.ExtractBase64) != 6 || len(fixtures.HomePaths) != 2 || len(fixtures.CoveredRuleIDs) != 59 {
-		return fmt.Errorf("testdata/rules.yaml family counts are residues=%d awsFilters=%d extractBase64=%d homePaths=%d coveredRuleIds=%d, want 26/8/6/2/59; restore the changed rows", len(fixtures.Residues), len(fixtures.AWSFilters), len(fixtures.ExtractBase64), len(fixtures.HomePaths), len(fixtures.CoveredRuleIDs))
+	if err := requireFixtureNames(rulesFixturePath, "residues", expectedResidueNames, fixtureNames(fixtures.Residues, func(row residueFixture) string { return row.Name })); err != nil {
+		return err
+	}
+	if err := requireFixtureNames(rulesFixturePath, "awsFilters", expectedAWSFilterNames, fixtureNames(fixtures.AWSFilters, func(row awsFilterFixture) string { return row.Name })); err != nil {
+		return err
+	}
+	if err := requireFixtureNames(rulesFixturePath, "extractBase64", expectedExtractBase64Names, fixtureNames(fixtures.ExtractBase64, func(row extractBase64Fixture) string { return row.Name })); err != nil {
+		return err
+	}
+	if err := requireFixtureNames(rulesFixturePath, "homePaths", expectedHomePathNames, fixtureNames(fixtures.HomePaths, func(row homePathFixture) string { return row.Name })); err != nil {
+		return err
+	}
+	expectedCovered := make([]string, 0, len(Rules)-len(projectRules))
+	projectSet := make(map[string]struct{}, len(projectRules))
+	for _, rule := range projectRules {
+		projectSet[rule.ID] = struct{}{}
+	}
+	for _, rule := range Rules {
+		if _, isProject := projectSet[rule.ID]; !isProject {
+			expectedCovered = append(expectedCovered, rule.ID)
+		}
+	}
+	if err := requireFixtureNames(rulesFixturePath, "coveredRuleIds", expectedCovered, fixtures.CoveredRuleIDs); err != nil {
+		return err
 	}
 	seen := map[string]struct{}{}
 	identity := func(id string) error {

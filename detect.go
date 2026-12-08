@@ -252,6 +252,9 @@ func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns c
 		if pattern == nil {
 			continue
 		}
+		if gate, gated := ruleGates[rule.Pattern]; gated && !admits(gate, input) {
+			continue
+		}
 		locations, err := scans.scan(input, rule.Pattern, pattern)
 		if err != nil {
 			return nil, err

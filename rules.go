@@ -75,6 +75,18 @@ type UserPattern struct {
 	Replacement string
 }
 
+var (
+	githubPATPattern           = regexp.MustCompile(`gh[puors]_[A-Za-z0-9_]{36}`)
+	awsAccessKeyPattern        = regexp.MustCompile(`A(?:3T[A-Z0-9]|BIA|CCA|KIA|GPA|IDA|ROA|IPA|NPA|NVA|SIA)[A-Z0-9]{16}`)
+	stripeKeyPattern           = regexp.MustCompile(`(?:r|s)k_(?:live|test)_[0-9a-zA-Z]{24,}`)
+	slackTokenPattern          = regexp.MustCompile(`(?i)xox[abopsr]-(?:\d+-)+[a-z0-9]+`)
+	slackWebhookURLPattern     = regexp.MustCompile(`(?i)https://hooks\.slack\.com/services/T[a-zA-Z0-9_]+/B[a-zA-Z0-9_]+/[a-zA-Z0-9_]+`)
+	privateKeyBlockPattern     = regexp.MustCompile(`(?:-----BEGIN (?:RSA |EC |DSA |OPENSSH |SSH2 ENCRYPTED )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-----|PuTTY-User-Key-File-2)`)
+	artifactoryAPITokenPattern = regexp.MustCompile(`(?:^|[\s=:"])AKC[a-zA-Z0-9]{10,}(?:[\s"]|$)`)
+	artifactoryPasswordPattern = regexp.MustCompile(`(?:^|[\s=:"])AP[0-9A-F][a-zA-Z0-9]{8,}(?:[\s"]|$)`)
+	gitlabPATPattern           = regexp.MustCompile(`gl(?:pat|dt|ft|soat|rt)-[A-Za-z0-9_\-]{20,50}(?:[^A-Za-z0-9_]|$)`)
+)
+
 // Rules is the complete compiled rule table.
 // All patterns are compiled at package init — no runtime compilation cost.
 //
@@ -113,11 +125,13 @@ var Rules = []Rule{
 	{
 		// GitHub Personal Access Token. Aligned with detect-secrets/github_token.py:
 		//   (ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{36}
-		// Real GitHub tokens are exactly 36 chars after the prefix.
+		// Real GitHub tokens are exactly 36 chars after the prefix. The prefix is
+		// written as a character class so the shared "gh" run leads the pattern
+		// and stays visible to the engine's literal extractor.
 		// ref: https://github.blog/2021-04-05-behind-githubs-new-authentication-token-formats/
 		ID:          "github_pat",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{36}`),
+		Pattern:     githubPATPattern,
 		Replacement: "<GITHUB_PAT>",
 	},
 	{
@@ -129,9 +143,11 @@ var Rules = []Rule{
 		// are documented IAM resource ID prefixes per AWS docs:
 		//   https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html
 		// All 11 prefixes are sensitive AWS identifiers worth redacting.
+		// "A" is factored out of the alternation so the shared leading run stays
+		// visible to the engine's literal extractor; the match set is unchanged.
 		ID:          "aws_access_key",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?:A3T[A-Z0-9]|ABIA|ACCA|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}`),
+		Pattern:     awsAccessKeyPattern,
 		Replacement: "<AWS_ACCESS_KEY>",
 	},
 	{
@@ -162,7 +178,7 @@ var Rules = []Rule{
 		// longer key in the output.
 		ID:          "stripe_key",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?:r|s)k_(?:live|test)_[0-9a-zA-Z]{24,}`),
+		Pattern:     stripeKeyPattern,
 		Replacement: "<STRIPE_KEY>",
 	},
 	{
@@ -200,7 +216,7 @@ var Rules = []Rule{
 		// alphanumeric token segment. Case-insensitive per detect-secrets.
 		ID:          "slack_token",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?i)xox[abopsr]-(?:\d+-)+[a-z0-9]+`),
+		Pattern:     slackTokenPattern,
 		Replacement: "<SLACK_TOKEN>",
 	},
 	{
@@ -209,7 +225,7 @@ var Rules = []Rule{
 		// with the URL can post messages to the channel.
 		ID:          "slack_webhook_url",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?i)https://hooks\.slack\.com/services/T[a-zA-Z0-9_]+/B[a-zA-Z0-9_]+/[a-zA-Z0-9_]+`),
+		Pattern:     slackWebhookURLPattern,
 		Replacement: "<SLACK_WEBHOOK_URL>",
 	},
 	{
@@ -245,7 +261,7 @@ var Rules = []Rule{
 		// standard "BEGIN {TYPE} PRIVATE KEY" form without BLOCK.
 		ID:          "private_key_block",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?:-----BEGIN (?:RSA |EC |DSA |OPENSSH |SSH2 ENCRYPTED )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-----|PuTTY-User-Key-File-2)`),
+		Pattern:     privateKeyBlockPattern,
 		Replacement: "<PRIVATE_KEY>",
 	},
 	{
@@ -318,7 +334,7 @@ var Rules = []Rule{
 		// (e.g. "xAKCabc123defghi" without a leading word-break does NOT flag).
 		ID:          "artifactory_api_token",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?:^|[\s=:"])AKC[a-zA-Z0-9]{10,}(?:[\s"]|$)`),
+		Pattern:     artifactoryAPITokenPattern,
 		Replacement: "<ARTIFACTORY_API_TOKEN>",
 	},
 	{
@@ -326,7 +342,7 @@ var Rules = []Rule{
 		// Boundary anchors match detect-secrets' (?:\s|=|:|"|^) before and (?:\s|"|$) after.
 		ID:          "artifactory_password",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?:^|[\s=:"])AP[0-9A-F][a-zA-Z0-9]{8,}(?:[\s"]|$)`),
+		Pattern:     artifactoryPasswordPattern,
 		Replacement: "<ARTIFACTORY_PASSWORD>",
 	},
 	{
@@ -352,9 +368,11 @@ var Rules = []Rule{
 		// GitLab Personal Access Token and similar token types (deploy, feed, etc.).
 		// RE2 does not support lookaheads; (?:[^A-Za-z0-9_]|$) is the RE2-compatible
 		// equivalent of Python's (?!\w) negative lookahead.
+		// All five token families share the "gl" run, factored out so it stays
+		// visible to the engine's literal extractor without changing matches.
 		ID:          "gitlab_pat",
 		Category:    CategorySecrets,
-		Pattern:     regexp.MustCompile(`(?:glpat|gldt|glft|glsoat|glrt)-[A-Za-z0-9_\-]{20,50}(?:[^A-Za-z0-9_]|$)`),
+		Pattern:     gitlabPATPattern,
 		Replacement: "<GITLAB_TOKEN>",
 	},
 	{

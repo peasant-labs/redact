@@ -44,10 +44,11 @@ json_key_routing:
     - name: value_under_secret_key
       # One scan of the value with every active rule, through the injected
       # engine, asks whether a format rule matches all of it. None does, so the
-      # value is replaced whole and no text pass follows.
+      # value is replaced whole and no text pass follows. Probe an ungated rule
+      # (github_pat is prefilter-gated when no gh*_ prefix is present).
       json: '{"db_password": "canaryJsonPw0rd!2026"}'
       want: '{"db_password": "<SECRET>"}'
-      probe_rule: github_pat
+      probe_rule: anthropic_key
       scans: 1
       last_scan: 'canaryJsonPw0rd!2026'
     - name: format_value_under_secret_key
@@ -63,7 +64,7 @@ json_key_routing:
       # text pass scans it.
       json: '{"password": "string"}'
       want: '{"password": "string"}'
-      probe_rule: github_pat
+      probe_rule: anthropic_key
       scans: 1
       last_scan: 'string'
     - name: web_key_private_member
