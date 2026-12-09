@@ -655,7 +655,7 @@ func redactTitleRules(input string, rules []Rule, patterns compiledPatterns) (st
 
 func redactTitleRulesChecked(input string, rules []Rule, patterns compiledPatterns, scans *patternScanner) (string, map[CategoryString]struct{}, error) {
 	categories := make(map[CategoryString]struct{})
-	matches, err := detectWithRulesChecked(input, rules, len(rules), patterns, scans, nil)
+	matches, err := detectWithRulesChecked(input, rules, len(rules), patterns, scans, nil, nil)
 	if err != nil {
 		return "", nil, err
 	}
