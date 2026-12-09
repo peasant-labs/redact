@@ -88,6 +88,14 @@ func (b byteSet) empty() bool {
 	return b == byteSet{}
 }
 
+// intersects reports whether b and other share a member byte. It answers a
+// required class from a set of bytes a value holds, so the batched prefilter
+// and containsClassByte read the same membership model: the batched answer
+// cannot admit a class that containsClassByte would reject.
+func (b byteSet) intersects(other byteSet) bool {
+	return b[0]&other[0]|b[1]&other[1]|b[2]&other[2]|b[3]&other[3] != 0
+}
+
 // ruleGates maps built-in rule patterns to prefilter bounds verified against
 // rule_gate_test.go. Every case-insensitive rule must set foldCase explicitly
 // rather than inferring flags from regex syntax.
