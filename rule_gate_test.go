@@ -8,23 +8,26 @@ import (
 	"testing"
 )
 
-// vendorGateDeclarations is the reviewed prefilter contract for the 9 vendor-token
-// and private-key rules gated before regex evaluation. RequiredLiterals is a
-// disjunction; MinMatchBytes is the tightest byte length of any possible match.
-var vendorGateDeclarations = map[string]struct {
+// ruleGateDeclarations is the reviewed prefilter contract for every built-in
+// rule gated before regex evaluation. RequiredLiterals is a disjunction;
+// RequiredClasses is a conjunction of byte classes that each need one member
+// byte; MinMatchBytes is the tightest byte length of any possible match. No
+// built-in rule declares a class yet.
+var ruleGateDeclarations = map[string]struct {
 	literals []string
+	classes  []byteSet
 	minBytes int
 	foldCase bool
 }{
-	"private_key_block":     {[]string{"PRIVATE KEY", "PuTTY-User-Key-File-2"}, 21, false},
-	"slack_webhook_url":     {[]string{"hooks.slack.com/services/"}, 40, true},
-	"slack_token":           {[]string{"xox"}, 8, true},
-	"stripe_key":            {[]string{"_live_", "_test_"}, 32, false},
-	"github_pat":            {[]string{"ghp_", "gho_", "ghu_", "ghs_", "ghr_"}, 40, false},
-	"aws_access_key":        {[]string{"A3T", "ABIA", "ACCA", "AKIA", "AGPA", "AIDA", "AROA", "AIPA", "ANPA", "ANVA", "ASIA"}, 20, false},
-	"gitlab_pat":            {[]string{"glpat-", "gldt-", "glft-", "glsoat-", "glrt-"}, 25, false},
-	"artifactory_api_token": {[]string{"AKC"}, 13, false},
-	"artifactory_password":  {[]string{"AP"}, 11, false},
+	"private_key_block":     {[]string{"PRIVATE KEY", "PuTTY-User-Key-File-2"}, nil, 21, false},
+	"slack_webhook_url":     {[]string{"hooks.slack.com/services/"}, nil, 40, true},
+	"slack_token":           {[]string{"xox"}, nil, 8, true},
+	"stripe_key":            {[]string{"_live_", "_test_"}, nil, 32, false},
+	"github_pat":            {[]string{"ghp_", "gho_", "ghu_", "ghs_", "ghr_"}, nil, 40, false},
+	"aws_access_key":        {[]string{"A3T", "ABIA", "ACCA", "AKIA", "AGPA", "AIDA", "AROA", "AIPA", "ANPA", "ANVA", "ASIA"}, nil, 20, false},
+	"gitlab_pat":            {[]string{"glpat-", "gldt-", "glft-", "glsoat-", "glrt-"}, nil, 25, false},
+	"artifactory_api_token": {[]string{"AKC"}, nil, 13, false},
+	"artifactory_password":  {[]string{"AP"}, nil, 11, false},
 }
 
 // leadingLiteralPrefixes records the literal the engine can extract from each
@@ -49,8 +52,8 @@ var gatedRulesWithoutLeadingLiteral = map[string]string{
 }
 
 func gatedRuleIDs() []string {
-	ids := make([]string, 0, len(vendorGateDeclarations))
-	for id := range vendorGateDeclarations {
+	ids := make([]string, 0, len(ruleGateDeclarations))
+	for id := range ruleGateDeclarations {
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
@@ -66,11 +69,11 @@ func TestRuleGateStructLayoutUnchanged(t *testing.T) {
 }
 
 func TestRuleGateContractMatchesRegistry(t *testing.T) {
-	if len(ruleGates) != len(vendorGateDeclarations) {
-		t.Fatalf("ruleGates has %d entries, want %d", len(ruleGates), len(vendorGateDeclarations))
+	if len(ruleGates) != len(ruleGateDeclarations) {
+		t.Fatalf("ruleGates has %d entries, want %d", len(ruleGates), len(ruleGateDeclarations))
 	}
 	for _, id := range gatedRuleIDs() {
-		want := vendorGateDeclarations[id]
+		want := ruleGateDeclarations[id]
 		rule := findRuleByID(id)
 		if rule == nil {
 			t.Fatalf("rule %q is missing from Rules", id)
@@ -85,6 +88,9 @@ func TestRuleGateContractMatchesRegistry(t *testing.T) {
 		if !slices.Equal(gate.requiredLiterals, want.literals) {
 			t.Errorf("rule %q requiredLiterals = %v, want %v", id, gate.requiredLiterals, want.literals)
 		}
+		if !slices.Equal(gate.requiredClasses, want.classes) {
+			t.Errorf("rule %q requiredClasses = %v, want %v", id, gate.requiredClasses, want.classes)
+		}
 		if gate.minMatchBytes != want.minBytes {
 			t.Errorf("rule %q minMatchBytes = %d, want %d", id, gate.minMatchBytes, want.minBytes)
 		}
@@ -94,11 +100,69 @@ func TestRuleGateContractMatchesRegistry(t *testing.T) {
 	}
 }
 
+func TestRuleGateByteSetFixtures(t *testing.T) {
+	fixtures := mustLoadRuleGateFixtures(t)
+	for _, fixture := range fixtures.ByteSets {
+		t.Run(fixture.Name, func(t *testing.T) {
+			set := fixture.byteSet()
+			if got := set.empty(); got != fixture.Empty {
+				t.Errorf("empty() = %v, want %v", got, fixture.Empty)
+			}
+			for _, member := range fixture.Includes {
+				if !set.contains(member[0]) {
+					t.Errorf("contains(%q) = false, want true", member)
+				}
+			}
+			for _, member := range fixture.Excludes {
+				if set.contains(member[0]) {
+					t.Errorf("contains(%q) = true, want false", member)
+				}
+			}
+		})
+	}
+}
+
+func TestRuleGateAdmissionFixtures(t *testing.T) {
+	fixtures := mustLoadRuleGateFixtures(t)
+	for _, fixture := range fixtures.AdmissionCases {
+		t.Run(fixture.Name, func(t *testing.T) {
+			if got := admits(fixture.Gate.ruleGate(), fixture.Input); got != fixture.Want {
+				t.Errorf("admits(%q) = %v, want %v", fixture.Input, got, fixture.Want)
+			}
+		})
+	}
+}
+
+func TestRuleGateValidationFixtures(t *testing.T) {
+	fixtures := mustLoadRuleGateFixtures(t)
+	originalGates := ruleGates
+	t.Cleanup(func() { ruleGates = originalGates })
+
+	for _, fixture := range fixtures.ValidationCases {
+		t.Run(fixture.Name, func(t *testing.T) {
+			ruleGates = map[*regexp.Regexp]ruleGate{privateKeyBlockPattern: fixture.Gate.ruleGate()}
+			err := validateRuleGates(nil)
+			if fixture.WantError == "" {
+				if err != nil {
+					t.Fatalf("validateRuleGates() = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("validateRuleGates() = nil, want an error containing %q", fixture.WantError)
+			}
+			if !strings.Contains(err.Error(), fixture.WantError) {
+				t.Fatalf("validateRuleGates() error = %q, want it to contain %q", err, fixture.WantError)
+			}
+		})
+	}
+}
+
 func TestRuleGateAdmitsEveryFlaggedFixtureAndProducesMatches(t *testing.T) {
 	fixtures := mustLoadRuleFixtures(t)
 	r := mustNewRedactor(t, Standard, nil)
 	for _, family := range fixtures.Rules {
-		if _, gated := vendorGateDeclarations[family.RuleID]; !gated {
+		if _, gated := ruleGateDeclarations[family.RuleID]; !gated {
 			continue
 		}
 		rule := findRuleByID(family.RuleID)
@@ -135,7 +199,7 @@ func TestRuleGateAdmitsEveryDetectTruePositiveEndToEnd(t *testing.T) {
 	ungated := mustNewRedactor(t, Standard, nil)
 
 	for _, fixture := range cases {
-		if _, gatedID := vendorGateDeclarations[fixture.Rule]; !gatedID {
+		if _, gatedID := ruleGateDeclarations[fixture.Rule]; !gatedID {
 			continue
 		}
 		rule := findRuleByID(fixture.Rule)
@@ -314,6 +378,11 @@ func TestRuleGateDeclaredLiteralsAppearInEveryMatch(t *testing.T) {
 				}
 				if !hasLiteral {
 					t.Errorf("rule %q match %q holds none of declared literals %v", rule.ID, matched, gate.requiredLiterals)
+				}
+				for _, class := range gate.requiredClasses {
+					if !containsClassByte(matched, class) {
+						t.Errorf("rule %q match %q holds no member byte of declared class %v", rule.ID, matched, class)
+					}
 				}
 				if !admits(gate, matched) {
 					t.Errorf("admits(%q, %q) = false on an actual regex match", rule.ID, matched)

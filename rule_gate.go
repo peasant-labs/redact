@@ -9,16 +9,55 @@ import (
 
 // ruleGate stores cheap prefilter bounds for a built-in rule pattern without
 // extending the exported Rule struct layout (matching valueRules in detect.go).
+// RequiredLiterals is a disjunction: any one literal admits the value.
+// RequiredClasses is a conjunction: every class needs at least one member byte.
 type ruleGate struct {
 	id               string
 	requiredLiterals []string
+	requiredClasses  []byteSet
 	minMatchBytes    int
 	foldCase         bool
 }
 
-// ruleGates maps built-in vendor-token and private-key patterns to prefilter
-// bounds verified against rule_gate_test.go. Every case-insensitive rule must
-// set foldCase explicitly rather than inferring flags from regex syntax.
+// byteSet is a set of byte values. The zero value is empty and contains no byte,
+// including NUL, so an empty set never admits a byte on its own.
+type byteSet [4]uint64
+
+// newByteSet builds a set from its member bytes.
+func newByteSet(members ...byte) byteSet {
+	var set byteSet
+	for _, member := range members {
+		set[member>>6] |= uint64(1) << (member & 63)
+	}
+	return set
+}
+
+// newByteRange builds a set from the inclusive byte range first..last. The
+// reversed range first > last is empty.
+func newByteRange(first, last byte) byteSet {
+	var set byteSet
+	if first > last {
+		return set
+	}
+	for member := int(first); member <= int(last); member++ {
+		set[member>>6] |= uint64(1) << uint(member&63)
+	}
+	return set
+}
+
+// contains reports whether c is a member of the set.
+func (b byteSet) contains(c byte) bool {
+	return b[c>>6]&(uint64(1)<<(c&63)) != 0
+}
+
+// empty reports whether the set has no members.
+func (b byteSet) empty() bool {
+	return b == byteSet{}
+}
+
+// ruleGates maps built-in rule patterns to prefilter bounds verified against
+// rule_gate_test.go. Every case-insensitive rule must set foldCase explicitly
+// rather than inferring flags from regex syntax.
 var ruleGates = map[*regexp.Regexp]ruleGate{
 	privateKeyBlockPattern: {
 		id:               "private_key_block",
@@ -76,14 +115,26 @@ var ruleGates = map[*regexp.Regexp]ruleGate{
 // its registered Pattern pointer and valid prefilter metadata.
 func validateRuleGates(rules []Rule) error {
 	for _, gate := range ruleGates {
-		if len(gate.requiredLiterals) == 0 && gate.minMatchBytes <= 0 {
+		if len(gate.requiredLiterals) == 0 && len(gate.requiredClasses) == 0 && gate.minMatchBytes <= 0 {
 			return &actionableError{
-				what:  fmt.Sprintf("rule gate for %q has neither literals nor a minimum length", gate.id),
+				what:  fmt.Sprintf("rule gate for %q has no required literals, minimum length, or byte classes", gate.id),
 				why:   "an empty gate serves no prefilter purpose",
 				where: "redact.validateRuleGates",
 				when:  "NewRedactor validated built-in prefilter metadata before scanning content",
 				means: "the invalid gate was rejected before scanning content",
-				fix:   "declare non-empty required literals or a positive minimum match length",
+				fix:   "declare required literals, a positive minimum match length, or a byte class",
+			}
+		}
+		for _, class := range gate.requiredClasses {
+			if class.empty() {
+				return &actionableError{
+					what:  fmt.Sprintf("rule gate for %q declares a byte class with no member", gate.id),
+					why:   "a class with no member byte can never admit a value",
+					where: "redact.validateRuleGates",
+					when:  "NewRedactor validated built-in prefilter metadata before scanning content",
+					means: "the invalid gate was rejected before scanning content",
+					fix:   "declare at least one member byte or remove the class from ruleGates",
+				}
 			}
 		}
 		for _, literal := range gate.requiredLiterals {
@@ -123,15 +174,34 @@ func validateRuleGates(rules []Rule) error {
 // the rule's pattern, so the detector skips invoking the regex engine; a true
 // return admits value to regex evaluation. admits must never reject an input
 // that the rule's pattern would match.
+//
+// Checks run cheapest first: the O(1) length bound, then every byte class (each
+// scan stops at its first member byte), then the literal disjunction.
 func admits(gate ruleGate, value string) bool {
 	if gate.minMatchBytes > 0 && len(value) < gate.minMatchBytes {
 		return false
+	}
+	for _, class := range gate.requiredClasses {
+		if !containsClassByte(value, class) {
+			return false
+		}
 	}
 	if len(gate.requiredLiterals) == 0 {
 		return true
 	}
 	for _, literal := range gate.requiredLiterals {
 		if containsLiteral(value, literal, gate.foldCase) {
+			return true
+		}
+	}
+	return false
+}
+
+// containsClassByte reports whether value holds at least one member byte of
+// class. An empty class holds no member byte, so it rejects every value.
+func containsClassByte(value string, class byteSet) bool {
+	for i := 0; i < len(value); i++ {
+		if class.contains(value[i]) {
 			return true
 		}
 	}

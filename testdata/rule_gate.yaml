@@ -1,0 +1,142 @@
+# Reviewed behavior of the rule gate's byte classes and admission order.
+#
+# `byteSets` pins the byteSet constructors and the zero value. `admissionCases`
+# runs admits against one declared gate. `validationCases` runs
+# validateRuleGates against one declared gate. Every row is named, and the
+# loader's reviewed name manifests require each name exactly once.
+
+byteSets:
+  - name: zero_value_is_empty
+    empty: true
+    excludes: ["\x00", "@", "0"]
+  - name: single_member
+    members: "@"
+    includes: ["@"]
+    excludes: ["a", "\x00"]
+  - name: digit_range
+    ranges: [{first: "0", last: "9"}]
+    includes: ["0", "5", "9"]
+    excludes: ["/", ":"]
+  - name: letter_range_boundaries
+    ranges: [{first: "a", last: "z"}]
+    includes: ["a", "z"]
+    excludes: ["`", "{"]
+  - name: reversed_range_is_empty
+    ranges: [{first: "9", last: "0"}]
+    empty: true
+  - name: range_and_members_union
+    members: "_"
+    ranges: [{first: "0", last: "9"}]
+    includes: ["_", "4"]
+    excludes: ["-", "a"]
+
+admissionCases:
+  - name: class_admits_member
+    gate:
+      classes: [{members: "@"}]
+      minBytes: 3
+    input: "a@b"
+    want: true
+  - name: class_rejects_non_member
+    gate:
+      classes: [{members: "@"}]
+      minBytes: 3
+    input: "abc"
+    want: false
+  - name: digit_class_admits_single_digit
+    gate:
+      classes: [{ranges: [{first: "0", last: "9"}]}]
+      minBytes: 1
+    input: "7"
+    want: true
+  - name: digit_class_rejects_no_digit
+    gate:
+      classes: [{ranges: [{first: "0", last: "9"}]}]
+      minBytes: 1
+    input: "abcdef"
+    want: false
+  - name: ip_class_rejects_digit_without_dot
+    gate:
+      classes:
+        - ranges: [{first: "0", last: "9"}]
+        - members: "."
+      minBytes: 7
+    input: "1234567"
+    want: false
+  - name: ip_class_admits_digit_and_dot
+    gate:
+      classes:
+        - ranges: [{first: "0", last: "9"}]
+        - members: "."
+      minBytes: 7
+    input: "1.2.3.4"
+    want: true
+  - name: empty_class_rejects_every_value
+    gate:
+      classes: [{}]
+    input: "\x00"
+    want: false
+  - name: length_rejects_short_value_before_classes
+    gate:
+      classes: [{members: "@"}]
+      minBytes: 8
+    input: "@"
+    want: false
+  - name: literal_disjunction_admits_one_member
+    gate:
+      literals: ["_live_", "_test_"]
+      minBytes: 4
+    input: "sk_live_abcd"
+    want: true
+  - name: literal_disjunction_rejects_none
+    gate:
+      literals: ["_live_", "_test_"]
+      minBytes: 4
+    input: "sk_prod_abcd"
+    want: false
+  - name: case_fold_admits_uppercase_literal
+    gate:
+      literals: ["xox"]
+      minBytes: 3
+      foldCase: true
+    input: "XOX"
+    want: true
+  - name: case_sensitive_rejects_uppercase_literal
+    gate:
+      literals: ["xox"]
+      minBytes: 3
+    input: "XOX"
+    want: false
+  - name: literals_still_required_after_classes
+    gate:
+      literals: ["xox"]
+      classes: [{ranges: [{first: "0", last: "9"}]}]
+      minBytes: 4
+    input: "12345678"
+    want: false
+  - name: classes_and_literals_admit_together
+    gate:
+      literals: ["xox"]
+      classes: [{ranges: [{first: "0", last: "9"}]}]
+      minBytes: 4
+    input: "xox2"
+    want: true
+  - name: empty_selector_admits_after_length
+    gate:
+      minBytes: 1
+    input: "anything"
+    want: true
+
+validationCases:
+  - name: empty_gate
+    gate: {}
+    wantError: "has no required literals, minimum length, or byte classes"
+  - name: empty_class
+    gate:
+      id: fixture_rule
+      classes: [{}]
+    wantError: "declares a byte class with no member"
+  - name: class_only_gate_is_valid
+    gate:
+      id: fixture_rule
+      classes: [{ranges: [{first: "0", last: "9"}]}]
