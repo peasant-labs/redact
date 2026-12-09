@@ -2,6 +2,7 @@ package redact
 
 import (
 	"fmt"
+	"math/bits"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -11,16 +12,24 @@ import (
 // extending the exported Rule struct layout (matching valueRules in detect.go).
 // RequiredLiterals is a disjunction: any one literal admits the value.
 // RequiredClasses is a conjunction: every class needs at least one member byte.
+// foldCase folds required literals only; a class stays byte-exact.
 type ruleGate struct {
 	id               string
 	requiredLiterals []string
-	requiredClasses  []byteSet
-	minMatchBytes    int
-	foldCase         bool
+	// requiredClasses is a conjunction of byte classes. Every class needs at
+	// least one member byte in the value. Each member byte must necessarily
+	// appear in every string the pattern matches, in every case and encoding the
+	// pattern accepts. A class is byte-exact, so foldCase does not apply to it,
+	// and a class cannot express "or": a one- or two-byte requirement belongs in
+	// requiredLiterals, which uses a vectorized search.
+	requiredClasses []byteSet
+	minMatchBytes   int
+	foldCase        bool
 }
 
-// byteSet is a set of byte values. The zero value is empty and contains no byte,
-// including NUL, so an empty set never admits a byte on its own.
+// byteSet is a set of byte values, so a class is a union of member bytes. The
+// zero value is empty and contains no byte, including NUL, so an empty set
+// never admits a byte on its own.
 type byteSet [4]uint64
 
 // newByteSet builds a set from its member bytes.
@@ -32,8 +41,10 @@ func newByteSet(members ...byte) byteSet {
 	return set
 }
 
-// newByteRange builds a set from the inclusive byte range first..last. The
-// reversed range first > last is empty.
+// newByteRange builds a set from the inclusive byte range first..last. Bounds
+// and members are byte values, not runes: a member above 0x7F therefore matches
+// UTF-8 continuation bytes, not a whole rune. The reversed range first > last
+// is empty.
 func newByteRange(first, last byte) byteSet {
 	var set byteSet
 	if first > last {
@@ -43,6 +54,28 @@ func newByteRange(first, last byte) byteSet {
 		set[member>>6] |= uint64(1) << uint(member&63)
 	}
 	return set
+}
+
+// union returns the set of bytes in either b or other.
+func (b byteSet) union(other byteSet) byteSet {
+	for i := range b {
+		b[i] |= other[i]
+	}
+	return b
+}
+
+// singleton returns the only member byte when the set holds exactly one.
+func (b byteSet) singleton() (byte, bool) {
+	if bits.OnesCount64(b[0])+bits.OnesCount64(b[1])+bits.OnesCount64(b[2])+bits.OnesCount64(b[3]) != 1 {
+		return 0, false
+	}
+	for word, members := range b {
+		if members == 0 {
+			continue
+		}
+		return byte(word*64 + bits.TrailingZeros64(members)), true
+	}
+	return 0, false
 }
 
 // contains reports whether c is a member of the set.
@@ -129,12 +162,32 @@ func validateRuleGates(rules []Rule) error {
 			if class.empty() {
 				return &actionableError{
 					what:  fmt.Sprintf("rule gate for %q declares a byte class with no member", gate.id),
-					why:   "a class with no member byte can never admit a value",
+					why:   "an empty class has no member byte, including when a reversed range leaves it empty, and can never admit a value",
 					where: "redact.validateRuleGates",
 					when:  "NewRedactor validated built-in prefilter metadata before scanning content",
 					means: "the invalid gate was rejected before scanning content",
 					fix:   "declare at least one member byte or remove the class from ruleGates",
 				}
+			}
+			if gate.foldCase && hasUnpairedASCIILetter(class) {
+				return &actionableError{
+					what:  fmt.Sprintf("rule gate for %q declares a byte class with one case of an ASCII letter", gate.id),
+					why:   "foldCase folds required literals only, so a case-folding gate must admit both cases of every letter it requires",
+					where: "redact.validateRuleGates",
+					when:  "NewRedactor validated built-in prefilter metadata before scanning content",
+					means: "the class could reject a match the pattern accepts, so the invalid gate was rejected before scanning content",
+					fix:   "declare both the lowercase and uppercase member of every ASCII letter in the class",
+				}
+			}
+		}
+		if len(gate.requiredClasses) > 0 && len(gate.requiredLiterals) == 0 && gate.minMatchBytes <= 0 {
+			return &actionableError{
+				what:  fmt.Sprintf("rule gate for %q declares byte classes without required literals or a minimum length", gate.id),
+				why:   "a class-only gate needs a positive minimum length so construction validation and the reviewed boundary test agree on the shortest match",
+				where: "redact.validateRuleGates",
+				when:  "NewRedactor validated built-in prefilter metadata before scanning content",
+				means: "the invalid gate was rejected before scanning content",
+				fix:   "declare a positive minimum match length alongside the byte classes",
 			}
 		}
 		for _, literal := range gate.requiredLiterals {
@@ -151,17 +204,30 @@ func validateRuleGates(rules []Rule) error {
 		}
 	}
 	for _, rule := range rules {
-		for _, gate := range ruleGates {
-			if gate.id != rule.ID || ruleGates[rule.Pattern].id == rule.ID {
-				continue
+		gate, gated := ruleGates[rule.Pattern]
+		if !gated {
+			for _, candidate := range ruleGates {
+				if candidate.id == rule.ID {
+					return &actionableError{
+						what:  fmt.Sprintf("built-in redaction rule %q has a pattern missing from ruleGates", rule.ID),
+						why:   "prefilter gates key on the compiled pattern pointer to avoid modifying exported Rule fields",
+						where: "redact.validateRuleGates",
+						when:  "NewRedactor validated built-in prefilter metadata before scanning content",
+						means: "the rule would bypass its verified prefilter gate, so no redactor was created",
+						fix:   "keep the rule's package-level compiled pattern or update ruleGates alongside it",
+					}
+				}
 			}
+			continue
+		}
+		if gate.id != rule.ID {
 			return &actionableError{
-				what:  fmt.Sprintf("built-in redaction rule %q has a pattern missing from ruleGates", rule.ID),
-				why:   "prefilter gates key on the compiled pattern pointer to avoid modifying exported Rule fields",
+				what:  fmt.Sprintf("rule gate for %q is registered on the pattern of rule %q", gate.id, rule.ID),
+				why:   "a gate id must name the rule that owns its compiled pattern pointer",
 				where: "redact.validateRuleGates",
 				when:  "NewRedactor validated built-in prefilter metadata before scanning content",
-				means: "the rule would bypass its verified prefilter gate, so no redactor was created",
-				fix:   "keep the rule's package-level compiled pattern or update ruleGates alongside it",
+				means: "the mismatched gate would prefilter another rule's input, so no redactor was created",
+				fix:   "keep the gate id and the rule id identical, or register the gate on the rule's package-level pattern",
 			}
 		}
 	}
@@ -175,8 +241,11 @@ func validateRuleGates(rules []Rule) error {
 // return admits value to regex evaluation. admits must never reject an input
 // that the rule's pattern would match.
 //
-// Checks run cheapest first: the O(1) length bound, then every byte class (each
-// scan stops at its first member byte), then the literal disjunction.
+// Checks run in this order: the O(1) length bound, then every byte class, then
+// the literal disjunction. The class loop runs before the literals because it
+// exits at the first rejecting value; it is a scalar byte scan and is not
+// cheaper per byte than a vectorized literal search. A one- or two-byte
+// requirement therefore belongs in requiredLiterals, not in a class.
 func admits(gate ruleGate, value string) bool {
 	if gate.minMatchBytes > 0 && len(value) < gate.minMatchBytes {
 		return false
@@ -198,10 +267,28 @@ func admits(gate ruleGate, value string) bool {
 }
 
 // containsClassByte reports whether value holds at least one member byte of
-// class. An empty class holds no member byte, so it rejects every value.
+// class. An empty class holds no member byte, so it rejects every value. The
+// scan is scalar; a singleton class uses strings.IndexByte so it cannot be far
+// slower than the same requirement expressed as a one-byte literal.
 func containsClassByte(value string, class byteSet) bool {
+	if member, single := class.singleton(); single {
+		return strings.IndexByte(value, member) >= 0
+	}
 	for i := 0; i < len(value); i++ {
 		if class.contains(value[i]) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasUnpairedASCIILetter reports whether class holds one case of an ASCII
+// letter without the other. foldCase folds literals only, so a case-folding
+// gate must admit both cases of every letter it requires; widening a class to
+// both cases cannot reject a real match.
+func hasUnpairedASCIILetter(class byteSet) bool {
+	for lower := byte('a'); lower <= 'z'; lower++ {
+		if class.contains(lower) != class.contains(lower-'a'+'A') {
 			return true
 		}
 	}

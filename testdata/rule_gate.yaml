@@ -9,6 +9,10 @@ byteSets:
   - name: zero_value_is_empty
     empty: true
     excludes: ["\x00", "@", "0"]
+  - name: nul_only_member
+    members: "\x00"
+    includes: ["\x00"]
+    excludes: ["@"]
   - name: single_member
     members: "@"
     includes: ["@"]
@@ -76,7 +80,7 @@ admissionCases:
       classes: [{}]
     input: "\x00"
     want: false
-  - name: length_rejects_short_value_before_classes
+  - name: length_conjoined_with_class_rejects_short_value
     gate:
       classes: [{members: "@"}]
       minBytes: 8
@@ -107,7 +111,7 @@ admissionCases:
       minBytes: 3
     input: "XOX"
     want: false
-  - name: literals_still_required_after_classes
+  - name: class_conjoined_with_literal_rejects_missing_literal
     gate:
       literals: ["xox"]
       classes: [{ranges: [{first: "0", last: "9"}]}]
@@ -126,6 +130,11 @@ admissionCases:
       minBytes: 1
     input: "anything"
     want: true
+  - name: empty_input_rejects_class
+    gate:
+      classes: [{members: "@"}]
+    input: ""
+    want: false
 
 validationCases:
   - name: empty_gate
@@ -136,7 +145,27 @@ validationCases:
       id: fixture_rule
       classes: [{}]
     wantError: "declares a byte class with no member"
+  - name: empty_literal
+    gate:
+      id: fixture_rule
+      literals: [""]
+    wantError: "declares an empty required literal"
+  - name: class_without_length
+    gate:
+      id: fixture_rule
+      classes: [{members: "@"}]
+    wantError: "without required literals or a minimum length"
+  - name: fold_case_unpaired_letter
+    gate:
+      id: fixture_rule
+      classes: [{members: "a"}]
+      minBytes: 1
+      foldCase: true
+    wantError: "one case of an ASCII letter"
   - name: class_only_gate_is_valid
     gate:
       id: fixture_rule
       classes: [{ranges: [{first: "0", last: "9"}]}]
+      minBytes: 1
+
+classWitnesses: []

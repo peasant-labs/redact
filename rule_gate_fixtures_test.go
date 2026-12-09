@@ -29,21 +29,9 @@ type byteSetSpec struct {
 func (s byteSetSpec) byteSet() byteSet {
 	set := newByteSet([]byte(s.Members)...)
 	for _, span := range s.Ranges {
-		set = unionByteSets(set, newByteRange(span.First[0], span.Last[0]))
+		set = set.union(newByteRange(span.First[0], span.Last[0]))
 	}
 	return set
-}
-
-// unionByteSets returns the union of sets. The production byteSet API stays at
-// the four declared helpers; fixture rows combine a member list with ranges.
-func unionByteSets(sets ...byteSet) byteSet {
-	var union byteSet
-	for _, set := range sets {
-		for i := range union {
-			union[i] |= set[i]
-		}
-	}
-	return union
 }
 
 type byteSetFixture struct {
@@ -88,14 +76,26 @@ type ruleGateValidationFixture struct {
 	WantError string              `yaml:"wantError"`
 }
 
+// ruleGateClassWitnessFixture names one over-declaration witness: an input that
+// satisfies the rule's pattern except for the declared class. The pattern must
+// not match it and admits must reject it.
+type ruleGateClassWitnessFixture struct {
+	Name   string      `yaml:"name"`
+	RuleID string      `yaml:"ruleId"`
+	Class  byteSetSpec `yaml:"class"`
+	Input  string      `yaml:"input"`
+}
+
 type ruleGateFixtures struct {
-	ByteSets        []byteSetFixture            `yaml:"byteSets"`
-	AdmissionCases  []ruleGateAdmissionFixture  `yaml:"admissionCases"`
-	ValidationCases []ruleGateValidationFixture `yaml:"validationCases"`
+	ByteSets        []byteSetFixture              `yaml:"byteSets"`
+	AdmissionCases  []ruleGateAdmissionFixture    `yaml:"admissionCases"`
+	ValidationCases []ruleGateValidationFixture   `yaml:"validationCases"`
+	ClassWitnesses  []ruleGateClassWitnessFixture `yaml:"classWitnesses"`
 }
 
 var expectedRuleGateByteSetNames = []string{
 	"zero_value_is_empty",
+	"nul_only_member",
 	"single_member",
 	"digit_range",
 	"letter_range_boundaries",
@@ -111,21 +111,29 @@ var expectedRuleGateAdmissionNames = []string{
 	"ip_class_rejects_digit_without_dot",
 	"ip_class_admits_digit_and_dot",
 	"empty_class_rejects_every_value",
-	"length_rejects_short_value_before_classes",
+	"length_conjoined_with_class_rejects_short_value",
 	"literal_disjunction_admits_one_member",
 	"literal_disjunction_rejects_none",
 	"case_fold_admits_uppercase_literal",
 	"case_sensitive_rejects_uppercase_literal",
-	"literals_still_required_after_classes",
+	"class_conjoined_with_literal_rejects_missing_literal",
 	"classes_and_literals_admit_together",
 	"empty_selector_admits_after_length",
+	"empty_input_rejects_class",
 }
 
 var expectedRuleGateValidationNames = []string{
 	"empty_gate",
 	"empty_class",
+	"empty_literal",
+	"class_without_length",
+	"fold_case_unpaired_letter",
 	"class_only_gate_is_valid",
 }
+
+// expectedRuleGateClassWitnessNames is empty because no built-in rule declares a
+// class yet. A witness row may not be added without listing its name here.
+var expectedRuleGateClassWitnessNames []string
 
 func mustLoadRuleGateFixtures(t *testing.T) ruleGateFixtures {
 	t.Helper()
@@ -150,9 +158,16 @@ func validateRuleGateFixtures(fixtures ruleGateFixtures) error {
 		{"byteSets", expectedRuleGateByteSetNames, fixtureNames(fixtures.ByteSets, func(row byteSetFixture) string { return row.Name })},
 		{"admissionCases", expectedRuleGateAdmissionNames, fixtureNames(fixtures.AdmissionCases, func(row ruleGateAdmissionFixture) string { return row.Name })},
 		{"validationCases", expectedRuleGateValidationNames, fixtureNames(fixtures.ValidationCases, func(row ruleGateValidationFixture) string { return row.Name })},
+		{"classWitnesses", expectedRuleGateClassWitnessNames, fixtureNames(fixtures.ClassWitnesses, func(row ruleGateClassWitnessFixture) string { return row.Name })},
 	}
 	seen := make(map[string]struct{})
 	for _, family := range families {
+		if len(family.manifest) == 0 {
+			if len(family.rows) != 0 {
+				return fmt.Errorf("%s %s has %d rows but no reviewed name manifest; add every row name to the manifest", ruleGateFixturePath, family.name, len(family.rows))
+			}
+			continue
+		}
 		if err := requireFixtureNames(ruleGateFixturePath, family.name, family.manifest, family.rows); err != nil {
 			return err
 		}
@@ -190,6 +205,17 @@ func validateRuleGateFixtures(fixtures ruleGateFixtures) error {
 	for _, row := range fixtures.ValidationCases {
 		if err := row.Gate.validate("validationCases", row.Name); err != nil {
 			return err
+		}
+	}
+	for _, row := range fixtures.ClassWitnesses {
+		if row.RuleID == "" {
+			return fmt.Errorf("%s classWitness %q has no ruleId; name the rule that declares the class", ruleGateFixturePath, row.Name)
+		}
+		if err := row.Class.validate("classWitnesses", row.Name); err != nil {
+			return err
+		}
+		if row.Class.byteSet().empty() {
+			return fmt.Errorf("%s classWitness %q declares an empty class; a witness must name the over-declared class", ruleGateFixturePath, row.Name)
 		}
 	}
 	return nil
