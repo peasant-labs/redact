@@ -562,6 +562,26 @@ func (r *DefaultRedactor) RedactTextChecked(input string) (string, error) {
 }
 
 func (r *DefaultRedactor) redactTextChecked(input string, call *observationCall) (output string, err error) {
+	return r.redactTextCheckedAdmitted(input, call, nil)
+}
+
+// redactTextAdmitted is redactText with the batched prefilter's admission set
+// for input. A nil admission scans every active rule.
+func (r *DefaultRedactor) redactTextAdmitted(input string, call *observationCall, admit ruleAdmission) (output string) {
+	output, err := r.redactTextCheckedAdmitted(input, call, admit)
+	if err != nil {
+		r.recordInputRefusal(err)
+		if call != nil {
+			call.failed(DiagnosticInputRefused)
+		}
+		return "<REDACTED>"
+	}
+	return output
+}
+
+// redactTextCheckedAdmitted is redactTextChecked with the batched prefilter's
+// admission set for input.
+func (r *DefaultRedactor) redactTextCheckedAdmitted(input string, call *observationCall, admit ruleAdmission) (output string, err error) {
 	if err := r.inputPolicy().check(len(input)); err != nil {
 		if r.residueEnabled {
 			r.recordResidueError()
@@ -613,7 +633,7 @@ func (r *DefaultRedactor) redactTextChecked(input string, call *observationCall)
 	// This is a documented behavioral change from v3: previously Report().Matches
 	// was only populated by explicit Detect() calls; now RedactText also records
 	// the filtered matches it used.
-	stepMatches, err := r.detectChecked(out, call)
+	stepMatches, err := r.detectCheckedAdmitted(out, call, admit)
 	if err != nil {
 		if r.residueEnabled {
 			r.recordResidueError()
@@ -697,18 +717,26 @@ func (r *DefaultRedactor) redactJSON(value any, call *observationCall) any {
 }
 
 func (r *DefaultRedactor) walkJSON(value any, call *observationCall, checked bool) (any, error) {
+	return r.walkJSONBatch(value, call, checked, r.jsonBatch(value))
+}
+
+// walkJSONBatch is walkJSON with the batched prefilter's admission set for the
+// string leaves of value. A nil batch admits every rule for every leaf, which is
+// what a value with no batchable leaf, or a redactor at Maximum, uses.
+func (r *DefaultRedactor) walkJSONBatch(value any, call *observationCall, checked bool, batch stringBatch) (any, error) {
 	switch v := value.(type) {
 	case string:
+		admit := batch.admission(v)
 		if checked {
-			return r.redactTextChecked(v, call)
+			return r.redactTextChildCheckedAdmitted(v, call, admit)
 		}
-		return r.redactTextChild(v, call), nil
+		return r.redactTextChildAdmitted(v, call, admit), nil
 	case json.Number:
 		return value, nil
 	case []any:
 		result := make([]any, len(v))
 		for i, elem := range v {
-			redacted, err := r.walkJSON(elem, call, checked)
+			redacted, err := r.walkJSONBatch(elem, call, checked, batch)
 			if err != nil {
 				return nil, err
 			}
@@ -739,7 +767,7 @@ func (r *DefaultRedactor) walkJSON(value any, call *observationCall, checked boo
 					continue
 				}
 			}
-			redacted, err := r.walkJSON(val, call, checked)
+			redacted, err := r.walkJSONBatch(val, call, checked, batch)
 			if err != nil {
 				return nil, err
 			}

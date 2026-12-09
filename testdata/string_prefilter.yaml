@@ -1,0 +1,205 @@
+# Reviewed behavior of the batched string prefilter: the leaves of a JSON value,
+# the join with a sentinel byte, and the gates one multi-pattern pass admits.
+#
+# Every row is named and listed in a reviewed manifest. `collect` pins the leaf
+# order and JSON path of a decoded value. `candidates` runs one pass over
+# declared gates and pins each admitted gate, its leaf, and its span. `outputs`
+# pins the redacted document for production gates, so a value rule keeps its
+# exact span. `chunking` pins that a small engine chunk answers the same gates as
+# one unchunked pass.
+
+required_collect_names:
+  - array_tree_order
+  - sorted_object_keys
+  - non_strings_are_not_leaves
+  - empty_string_is_a_leaf
+  - nested_arrays_and_objects
+
+collect:
+  - name: array_tree_order
+    why: leaves follow the array and its member, in tree order
+    json: '["alpha","beta",{"x":"gamma"}]'
+    leaves:
+      - {field: "$[0]", value: "alpha"}
+      - {field: "$[1]", value: "beta"}
+      - {field: "$[2].x", value: "gamma"}
+  - name: sorted_object_keys
+    why: object members are visited in sorted key order so the order is stable
+    json: '{"b":"two","a":"one"}'
+    leaves:
+      - {field: "$.a", value: "one"}
+      - {field: "$.b", value: "two"}
+  - name: non_strings_are_not_leaves
+    why: numbers, booleans and null hold no string leaf
+    json: '{"n":12,"b":true,"s":"text","z":null}'
+    leaves:
+      - {field: "$.s", value: "text"}
+  - name: empty_string_is_a_leaf
+    why: an empty string is a leaf with no bytes, not an absent one
+    json: '{"s":""}'
+    leaves:
+      - {field: "$.s", value: ""}
+  - name: nested_arrays_and_objects
+    why: a path joins the array indexes and object keys that lead to the leaf
+    json: '[["a"],{"k":["b","c"]}]'
+    leaves:
+      - {field: "$[0][0]", value: "a"}
+      - {field: "$[1].k[0]", value: "b"}
+      - {field: "$[1].k[1]", value: "c"}
+
+required_candidate_names:
+  - literal_gate_rejects_a_leaf_without_it
+  - sentinel_crossing_does_not_join
+  - case_fold_admits_uppercase_literal
+  - case_sensitive_rejects_uppercase_literal
+  - class_gate_answered_from_presence
+  - class_conjunction_rejects_missing_member
+  - minimum_length_boundary
+  - folded_gate_admits_non_ascii_leaf
+  - folded_gate_rejects_ascii_leaf_without_literal
+  - length_only_gate_admits_long_leaf
+  - length_only_gate_rejects_short_leaf
+  - literal_and_class_admit_together
+
+candidates:
+  - name: literal_gate_rejects_a_leaf_without_it
+    why: a leaf shorter than the minimum bytes or without any required literal is not a candidate
+    json: '["ordinary text","xoxb-123456789012-abcdefghijklm"]'
+    gates:
+      - {id: slack_token, literals: ["xox"], minBytes: 8, foldCase: true}
+    want:
+      - {ruleId: slack_token, entry: 1, field: "$[1]", start: 14, end: 45}
+  - name: sentinel_crossing_does_not_join
+    why: a literal that would span two leaves is found only inside the leaf that holds it
+    json: '["ab","cd","abc"]'
+    gates:
+      - {id: crossing_witness, literals: ["bc"]}
+    want:
+      - {ruleId: crossing_witness, entry: 2, field: "$[2]", start: 6, end: 9}
+  - name: case_fold_admits_uppercase_literal
+    why: a folding gate finds its required literal in either case
+    json: '["XOXB-1234567890"]'
+    gates:
+      - {id: slack_token, literals: ["xox"], minBytes: 8, foldCase: true}
+    want:
+      - {ruleId: slack_token, entry: 0, field: "$[0]", start: 0, end: 15}
+  - name: case_sensitive_rejects_uppercase_literal
+    why: a case-exact gate does not admit the opposite case
+    json: '["XOXB-1234567890"]'
+    gates:
+      - {id: case_witness, literals: ["xox"]}
+    want: []
+  - name: class_gate_answered_from_presence
+    why: a leaf without a digit cannot hold a pattern that needs one
+    json: '["no digits here","123-45-6789"]'
+    gates:
+      - id: ssn
+        classes:
+          - {ranges: [{first: "0", last: "9"}]}
+          - {members: "-"}
+        minBytes: 11
+    want:
+      - {ruleId: ssn, entry: 1, field: "$[1]", start: 15, end: 26}
+  - name: class_conjunction_rejects_missing_member
+    why: every required class needs a member byte, so a digit without a dash is rejected
+    json: '["12345678901"]'
+    gates:
+      - id: ssn
+        classes:
+          - {ranges: [{first: "0", last: "9"}]}
+          - {members: "-"}
+        minBytes: 11
+    want: []
+  - name: minimum_length_boundary
+    why: the length bound rejects a shorter leaf and admits one at the bound
+    json: '["","1234567","12345678"]'
+    gates:
+      - {id: length_witness, literals: ["1"], minBytes: 8}
+    want:
+      - {ruleId: length_witness, entry: 2, field: "$[2]", start: 9, end: 17}
+  - name: folded_gate_admits_non_ascii_leaf
+    why: a leaf with a non-ASCII byte admits a folding gate the ASCII fold cannot decide, so a possible match is never dropped
+    json: '["café"]'
+    gates:
+      - {id: folded_witness, literals: ["xox"], foldCase: true}
+    want:
+      - {ruleId: folded_witness, entry: 0, field: "$[0]", start: 0, end: 5}
+  - name: folded_gate_rejects_ascii_leaf_without_literal
+    why: an ASCII leaf with no required literal is rejected, so the widening stays rare
+    json: '["plain"]'
+    gates:
+      - {id: folded_witness, literals: ["xox"], foldCase: true}
+    want: []
+  - name: length_only_gate_admits_long_leaf
+    why: a gate with only a length bound admits a leaf at that length
+    json: '["abcde"]'
+    gates:
+      - {id: length_only, minBytes: 4}
+    want:
+      - {ruleId: length_only, entry: 0, field: "$[0]", start: 0, end: 5}
+  - name: length_only_gate_rejects_short_leaf
+    why: the same gate rejects a leaf below the bound
+    json: '["abc"]'
+    gates:
+      - {id: length_only, minBytes: 4}
+    want: []
+  - name: literal_and_class_admit_together
+    why: a gate needs its literal and every class, so a leaf with only the literal is rejected
+    json: '["token 42","token"]'
+    gates:
+      - id: both_witness
+        literals: ["token"]
+        classes:
+          - {ranges: [{first: "0", last: "9"}]}
+        minBytes: 6
+    want:
+      - {ruleId: both_witness, entry: 0, field: "$[0]", start: 0, end: 8}
+
+required_output_names:
+  - email_in_prose
+  - key_name_secret_keeps_its_value_span
+  - url_query_secret_keeps_its_value_span
+  - cookie_header_keeps_its_value_span
+  - curl_user_password_keeps_its_value_span
+
+outputs:
+  - name: email_in_prose
+    why: an ungated rule is always a candidate, so its match is unchanged in a decoded value
+    json: '{"note":"contact alice@example.test now"}'
+    want: '{"note":"contact <EMAIL> now"}'
+  - name: key_name_secret_keeps_its_value_span
+    why: the value after a secret name is replaced and the name is kept
+    json: '{"line":"DB_PASSWORD=canaryPw0rd2026 PORT=5432"}'
+    want: '{"line":"DB_PASSWORD=<SECRET> PORT=5432"}'
+  - name: url_query_secret_keeps_its_value_span
+    why: the query parameter value is replaced up to the next parameter
+    json: '{"u":"GET https://api.example.com/v1?access_token=canaryQueryTok3n&x=1"}'
+    want: '{"u":"GET https://api.example.com/v1?access_token=<SECRET>&x=1"}'
+  - name: cookie_header_keeps_its_value_span
+    why: a header value is scanned as its line, so the cookie pairs are replaced and the name is kept
+    json: '{"headers":{"Cookie":"sessionid=canarySessionCookie0123456789abcdef"}}'
+    want: '{"headers":{"Cookie":"<COOKIE>"}}'
+  - name: curl_user_password_keeps_its_value_span
+    why: the option is kept and the user and password pair is replaced
+    json: '{"cmd":"curl -u admin:canaryCurlPw0rd https://api.example.com"}'
+    want: '{"cmd":"curl -u <USER_PASSWORD> https://api.example.com"}'
+
+required_chunk_names:
+  - chunk_groups_small_leaves
+  - chunk_keeps_an_oversized_leaf_whole
+
+chunking:
+  - name: chunk_groups_small_leaves
+    why: two leaves below one chunk are prefilted in one pass without changing the gates
+    json: '["xoxb-123456789012","AKIAIOSFODNN7EXAMPLE"]'
+    chunkBytes: 64
+    want:
+      - {ruleId: slack_token, entry: 0, field: "$[0]"}
+      - {ruleId: aws_access_key, entry: 1, field: "$[1]"}
+  - name: chunk_keeps_an_oversized_leaf_whole
+    why: a leaf above the chunk keeps its own pass and its own candidates
+    json: '["xoxb-123456789012","ghp_1234567890abcdefghijklmnopqrstuvwxyz"]'
+    chunkBytes: 20
+    want:
+      - {ruleId: slack_token, entry: 0, field: "$[0]"}
+      - {ruleId: github_pat, entry: 1, field: "$[1]"}
