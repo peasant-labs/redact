@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.2
+
+- extend the rule gate with a byte-class gate (#120)
+
 ## v0.2.1
 
 - cut a release (#118)
