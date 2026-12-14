@@ -120,6 +120,7 @@ var expectedRuleGateAdmissionNames = []string{
 	"classes_and_literals_admit_together",
 	"empty_selector_admits_after_length",
 	"empty_input_rejects_class",
+	"fold_case_class_admits_kelvin_sign",
 }
 
 var expectedRuleGateValidationNames = []string{
@@ -128,6 +129,9 @@ var expectedRuleGateValidationNames = []string{
 	"empty_literal",
 	"class_without_length",
 	"fold_case_unpaired_letter",
+	"fold_case_kelvin_sign_uncovered",
+	"fold_case_long_s_uncovered",
+	"fold_case_full_orbit_is_valid",
 	"class_only_gate_is_valid",
 }
 

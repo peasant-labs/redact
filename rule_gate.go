@@ -5,6 +5,7 @@ import (
 	"math/bits"
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -169,14 +170,14 @@ func validateRuleGates(rules []Rule) error {
 					fix:   "declare at least one member byte or remove the class from ruleGates",
 				}
 			}
-			if gate.foldCase && hasUnpairedASCIILetter(class) {
+			if letter, equivalent, uncovered := uncoveredFoldEquivalent(class); gate.foldCase && uncovered {
 				return &actionableError{
-					what:  fmt.Sprintf("rule gate for %q declares a byte class with one case of an ASCII letter", gate.id),
-					why:   "foldCase folds required literals only, so a case-folding gate must admit both cases of every letter it requires",
+					what:  fmt.Sprintf("rule gate for %q declares a byte class holding %q without its case-fold equivalent %U", gate.id, letter, equivalent),
+					why:   "a case-insensitive pattern matches every simple case-fold equivalent of a letter in its place, including U+212A KELVIN SIGN for k and U+017F LATIN SMALL LETTER LONG S for s",
 					where: "redact.validateRuleGates",
 					when:  "NewRedactor validated built-in prefilter metadata before scanning content",
 					means: "the class could reject a match the pattern accepts, so the invalid gate was rejected before scanning content",
-					fix:   "declare both the lowercase and uppercase member of every ASCII letter in the class",
+					fix:   "add a byte of every case-fold equivalent of each ASCII letter in the class: the other ASCII case, and the UTF-8 encoding of U+212A for k and of U+017F for s",
 				}
 			}
 		}
@@ -282,13 +283,32 @@ func containsClassByte(value string, class byteSet) bool {
 	return false
 }
 
-// hasUnpairedASCIILetter reports whether class holds one case of an ASCII
-// letter without the other. foldCase folds literals only, so a case-folding
-// gate must admit both cases of every letter it requires; widening a class to
-// both cases cannot reject a real match.
-func hasUnpairedASCIILetter(class byteSet) bool {
-	for lower := byte('a'); lower <= 'z'; lower++ {
-		if class.contains(lower) != class.contains(lower-'a'+'A') {
+// uncoveredFoldEquivalent reports the first ASCII letter in class that has a
+// simple case-fold equivalent with no byte in class. RE2 and stdlib (?i) match
+// every rune of a letter's fold orbit in its place: the other ASCII case, and
+// also U+212A KELVIN SIGN for k and U+017F LATIN SMALL LETTER LONG S for s (see
+// containsFoldRE2). A match holds every byte of the rune it carries, so a class
+// is safe under foldCase when it holds at least one byte of every equivalent.
+// Widening a class to cover an equivalent cannot reject a real match.
+func uncoveredFoldEquivalent(class byteSet) (letter byte, equivalent rune, uncovered bool) {
+	for c := byte(0); c < utf8.RuneSelf; c++ {
+		if !class.contains(c) {
+			continue
+		}
+		for r := unicode.SimpleFold(rune(c)); r != rune(c); r = unicode.SimpleFold(r) {
+			if !holdsRuneByte(class, r) {
+				return c, r, true
+			}
+		}
+	}
+	return 0, 0, false
+}
+
+// holdsRuneByte reports whether class holds any byte of the UTF-8 encoding of r.
+func holdsRuneByte(class byteSet, r rune) bool {
+	var encoded [utf8.UTFMax]byte
+	for _, b := range encoded[:utf8.EncodeRune(encoded[:], r)] {
+		if class.contains(b) {
 			return true
 		}
 	}

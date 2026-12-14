@@ -135,6 +135,13 @@ admissionCases:
       classes: [{members: "@"}]
     input: ""
     want: false
+  - name: fold_case_class_admits_kelvin_sign
+    gate:
+      classes: [{members: "kK\u212A"}]
+      minBytes: 1
+      foldCase: true
+    input: "\u212A"
+    want: true
 
 validationCases:
   - name: empty_gate
@@ -161,7 +168,27 @@ validationCases:
       classes: [{members: "a"}]
       minBytes: 1
       foldCase: true
-    wantError: "one case of an ASCII letter"
+    wantError: "holding 'a' without its case-fold equivalent U+0041"
+  - name: fold_case_kelvin_sign_uncovered
+    gate:
+      id: fixture_rule
+      classes: [{members: "kK"}]
+      minBytes: 1
+      foldCase: true
+    wantError: "holding 'K' without its case-fold equivalent U+212A"
+  - name: fold_case_long_s_uncovered
+    gate:
+      id: fixture_rule
+      classes: [{members: "sS"}]
+      minBytes: 1
+      foldCase: true
+    wantError: "holding 'S' without its case-fold equivalent U+017F"
+  - name: fold_case_full_orbit_is_valid
+    gate:
+      id: fixture_rule
+      classes: [{members: "kK\u212AsS\u017F"}]
+      minBytes: 1
+      foldCase: true
   - name: class_only_gate_is_valid
     gate:
       id: fixture_rule
