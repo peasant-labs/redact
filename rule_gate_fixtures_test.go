@@ -108,6 +108,7 @@ var expectedRuleGateAdmissionNames = []string{
 	"class_rejects_non_member",
 	"digit_class_admits_single_digit",
 	"digit_class_rejects_no_digit",
+	"digit_class_rejects_full_width_digit",
 	"ip_class_rejects_digit_without_dot",
 	"ip_class_admits_digit_and_dot",
 	"empty_class_rejects_every_value",
@@ -135,9 +136,15 @@ var expectedRuleGateValidationNames = []string{
 	"class_only_gate_is_valid",
 }
 
-// expectedRuleGateClassWitnessNames is empty because no built-in rule declares a
-// class yet. A witness row may not be added without listing its name here.
-var expectedRuleGateClassWitnessNames []string
+// expectedRuleGateClassWitnessNames lists every reviewed class-free witness.
+// One row exists for each declared class of each gated rule, and a witness row
+// may not be added without listing its name here.
+var expectedRuleGateClassWitnessNames = []string{
+	"phone_us_digit_class",
+	"ssn_digit_class",
+	"credit_card_digit_class",
+	"ip_address_digit_class",
+}
 
 func mustLoadRuleGateFixtures(t *testing.T) ruleGateFixtures {
 	t.Helper()

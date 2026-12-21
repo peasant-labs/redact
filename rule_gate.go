@@ -143,6 +143,33 @@ var ruleGates = map[*regexp.Regexp]ruleGate{
 		requiredLiterals: []string{"AP"},
 		minMatchBytes:    11,
 	},
+	emailPattern: {
+		id:               "email",
+		requiredLiterals: []string{"@"},
+		minMatchBytes:    6,
+	},
+	phoneUSPattern: {
+		id:              "phone_us",
+		requiredClasses: []byteSet{newByteRange('0', '9')},
+		minMatchBytes:   12,
+	},
+	ssnPattern: {
+		id:               "ssn",
+		requiredLiterals: []string{"-"},
+		requiredClasses:  []byteSet{newByteRange('0', '9')},
+		minMatchBytes:    11,
+	},
+	creditCardPattern: {
+		id:              "credit_card",
+		requiredClasses: []byteSet{newByteRange('0', '9')},
+		minMatchBytes:   16,
+	},
+	ipAddressPattern: {
+		id:               "ip_address",
+		requiredLiterals: []string{"."},
+		requiredClasses:  []byteSet{newByteRange('0', '9')},
+		minMatchBytes:    7,
+	},
 }
 
 // validateRuleGates ensures every rule referenced by ruleGates still carries

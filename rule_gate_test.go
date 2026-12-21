@@ -1,6 +1,7 @@
 package redact
 
 import (
+	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
@@ -11,8 +12,7 @@ import (
 // ruleGateDeclarations is the reviewed prefilter contract for every built-in
 // rule gated before regex evaluation. RequiredLiterals is a disjunction;
 // RequiredClasses is a conjunction of byte classes that each need one member
-// byte; MinMatchBytes is the tightest byte length of any possible match. No
-// built-in rule declares a class yet.
+// byte; MinMatchBytes is the tightest byte length of any possible match.
 var ruleGateDeclarations = map[string]struct {
 	literals []string
 	classes  []byteSet
@@ -57,6 +57,28 @@ var ruleGateDeclarations = map[string]struct {
 		literals: []string{"AP"},
 		minBytes: 11,
 	},
+	"email": {
+		literals: []string{"@"},
+		minBytes: 6,
+	},
+	"phone_us": {
+		classes:  []byteSet{newByteRange('0', '9')},
+		minBytes: 12,
+	},
+	"ssn": {
+		literals: []string{"-"},
+		classes:  []byteSet{newByteRange('0', '9')},
+		minBytes: 11,
+	},
+	"credit_card": {
+		classes:  []byteSet{newByteRange('0', '9')},
+		minBytes: 16,
+	},
+	"ip_address": {
+		literals: []string{"."},
+		classes:  []byteSet{newByteRange('0', '9')},
+		minBytes: 7,
+	},
 }
 
 // leadingLiteralPrefixes records the literal the engine can extract from each
@@ -78,6 +100,11 @@ var gatedRulesWithoutLeadingLiteral = map[string]string{
 	"stripe_key":            "the first byte is r or s, so no literal can lead the pattern",
 	"artifactory_api_token": "the leading boundary group is part of the match span",
 	"artifactory_password":  "the leading boundary group is part of the match span",
+	"email":                 "the local-part character class leads the pattern, so no literal prefix exists",
+	"phone_us":              "the optional country-code group leads the pattern, so no literal prefix exists",
+	"ssn":                   "the pattern opens with a digit class and its leading boundary is part of the match span",
+	"credit_card":           "the pattern opens with a digit group and its leading boundary is part of the match span",
+	"ip_address":            "the pattern opens with an octet class and its leading boundary is part of the match span",
 }
 
 func gatedRuleIDs() []string {
@@ -189,8 +216,7 @@ func TestRuleGateValidationFixtures(t *testing.T) {
 
 // TestRuleGateClassWitnesses runs the reviewed class witnesses. Each row names a
 // rule, one declared class, and an input that satisfies the pattern except for
-// that class: the pattern must not match it, and admits must reject it. An empty
-// family is expected while no built-in rule declares a class.
+// that class: the pattern must not match it, and admits must reject it.
 func TestRuleGateClassWitnesses(t *testing.T) {
 	fixtures := mustLoadRuleGateFixtures(t)
 	for _, witness := range fixtures.ClassWitnesses {
@@ -212,21 +238,59 @@ func TestRuleGateClassWitnesses(t *testing.T) {
 	}
 }
 
-// assertClassWitness rejects a class whose member byte a matching input does not
-// need. If the pattern matches the witness, the class is over-declared; if
-// admits accepts it, the class gate is not enforced.
-func assertClassWitness(t *testing.T, pattern *regexp.Regexp, gate ruleGate, input string) {
-	t.Helper()
-	if pattern.MatchString(input) {
-		t.Errorf("pattern matches class witness %q, so the declared class is over-declared", input)
+// TestRuleGateEveryDeclaredClassHasWitness enforces that every declared class
+// of every gated rule has at least one class-free witness row. A deleted row or
+// a class added without its witness fails the build.
+func TestRuleGateEveryDeclaredClassHasWitness(t *testing.T) {
+	fixtures := mustLoadRuleGateFixtures(t)
+	witnessed := make(map[string]map[byteSet]bool)
+	for _, witness := range fixtures.ClassWitnesses {
+		if witnessed[witness.RuleID] == nil {
+			witnessed[witness.RuleID] = make(map[byteSet]bool)
+		}
+		witnessed[witness.RuleID][witness.Class.byteSet()] = true
 	}
-	if admits(gate, input) {
-		t.Errorf("admits(%q) = true on class witness, so the class gate is not enforced", input)
+	for _, id := range gatedRuleIDs() {
+		rule := findRuleByID(id)
+		if rule == nil {
+			t.Fatalf("rule %q is missing from Rules", id)
+		}
+		gate, gated := ruleGates[rule.Pattern]
+		if !gated {
+			t.Fatalf("rule %q Pattern is missing from ruleGates", id)
+		}
+		for _, class := range gate.requiredClasses {
+			if !witnessed[id][class] {
+				t.Errorf("rule %q declares class %v with no class-free witness row in %s", id, class, ruleGateFixturePath)
+			}
+		}
 	}
 }
 
-// TestRuleGateClassWitnessHarness proves the class-witness harness with a
-// synthetic gate so the empty fixture family is not vacuous.
+// classWitnessFailures reports every class-witness violation on input. If the
+// pattern matches the witness, the class is over-declared; if admits accepts
+// it, the class gate is not enforced.
+func classWitnessFailures(pattern *regexp.Regexp, gate ruleGate, input string) []string {
+	var failures []string
+	if pattern.MatchString(input) {
+		failures = append(failures, fmt.Sprintf("pattern matches class witness %q, so the declared class is over-declared", input))
+	}
+	if admits(gate, input) {
+		failures = append(failures, fmt.Sprintf("admits(%q) = true on class witness, so the class gate is not enforced", input))
+	}
+	return failures
+}
+
+func assertClassWitness(t *testing.T, pattern *regexp.Regexp, gate ruleGate, input string) {
+	t.Helper()
+	for _, failure := range classWitnessFailures(pattern, gate, input) {
+		t.Error(failure)
+	}
+}
+
+// TestRuleGateClassWitnessHarness proves both class-witness checks with
+// synthetic gates, including negative proofs that a matching witness and an
+// admitted witness are reported so neither check can be deleted unnoticed.
 func TestRuleGateClassWitnessHarness(t *testing.T) {
 	pattern := regexp.MustCompile(`^[0-9]@$`)
 	gate := ruleGate{
@@ -235,6 +299,26 @@ func TestRuleGateClassWitnessHarness(t *testing.T) {
 		minMatchBytes:   1,
 	}
 	assertClassWitness(t, pattern, gate, "5")
+
+	patternMatchingGate := ruleGate{
+		id:              "synthetic_matching_witness",
+		requiredClasses: []byteSet{newByteSet('#')},
+		minMatchBytes:   1,
+	}
+	failures := classWitnessFailures(pattern, patternMatchingGate, "5@")
+	if len(failures) != 1 || !strings.Contains(failures[0], "pattern matches class witness") {
+		t.Fatalf("classWitnessFailures(matching witness) = %v, want the pattern-match violation", failures)
+	}
+
+	admittedGate := ruleGate{
+		id:              "synthetic_admitted_witness",
+		requiredClasses: []byteSet{newByteRange('0', '9')},
+		minMatchBytes:   1,
+	}
+	failures = classWitnessFailures(pattern, admittedGate, "5")
+	if len(failures) != 1 || !strings.Contains(failures[0], "class gate is not enforced") {
+		t.Fatalf("classWitnessFailures(admitted witness) = %v, want the admission violation", failures)
+	}
 }
 
 // TestValidateRuleGatesRejectsMismatchedGateID proves a pattern registered under
