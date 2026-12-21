@@ -407,6 +407,29 @@ rules:
       - {name: octet_out_of_range, input: '999.999.999.999', shouldFlag: false}
       - {name: full_width_digits, input: '１.１.１.１', shouldFlag: false}
 
+  - ruleId: claude_project_slug
+    cases:
+      - {name: minimum_match, input: '-home-a-', shouldFlag: true}
+      - {name: home_user, input: '-home-alice-dev-project', shouldFlag: true}
+      - {name: users_user, input: '-Users-johndoe-dev', shouldFlag: true}
+      - {name: non_word_prefix, input: '=-home-alice-dev-project', shouldFlag: true}
+      - {name: word_prefix_rejected, input: 'go-home-early-feature', shouldFlag: false}
+      - {name: users_word_prefix_rejected, input: 'some-Users-alice-dev', shouldFlag: false}
+      - {name: double_dash_slug_not_single_dash, input: '--home--alice--dev', shouldFlag: false}
+      - {name: no_marker, input: 'project-alice-dev', shouldFlag: false}
+
+  - ruleId: docker_image_ref
+    cases:
+      - {name: minimum_match, input: 'FROM a/b', shouldFlag: true}
+      - {name: from_tag, input: 'FROM myorg/myimage:latest', shouldFlag: true}
+      - {name: image_tag, input: 'image: myorg/myimage:latest', shouldFlag: true}
+      - {name: registry_prefix, input: 'FROM registry.example.com/myorg/myimage:1.0', shouldFlag: true}
+      - {name: official_from, input: 'FROM ubuntu', shouldFlag: false}
+      - {name: official_from_tag, input: 'FROM ubuntu:22.04', shouldFlag: false}
+      - {name: official_compose, input: 'image: postgres', shouldFlag: false}
+      - {name: unsupported_keyword, input: 'RUN myorg/myimage:latest', shouldFlag: false}
+      - {name: lowercase_from, input: 'from myorg/myimage:latest', shouldFlag: false}
+
 residues:
   - {name: artifactory_api_token, ruleId: residue_artifactory_api_token, input: 'header: AKCshort1234567890'}
   - {name: artifactory_password, ruleId: residue_artifactory_password, input: 'pass: AP6short12345'}

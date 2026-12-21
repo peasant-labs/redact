@@ -76,6 +76,7 @@ var expectedRuleFamilyCounts = map[string]int{
 	"github_pat": 6, "aws_access_key": 6, "slack_token": 5,
 	"slack_webhook_url": 6, "stripe_key": 6, "private_key_block": 6,
 	"email": 3, "phone_us": 4, "ssn": 4, "credit_card": 5, "ip_address": 5,
+	"claude_project_slug": 8, "docker_image_ref": 9,
 }
 
 var expectedResidueNames = []string{

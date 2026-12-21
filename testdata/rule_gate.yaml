@@ -225,3 +225,55 @@ classWitnesses:
     class:
       ranges: [{first: "0", last: "9"}]
     input: "a.a.a.a"
+
+# Rule-level gate admission rows exercise the reviewed gate of a built-in rule
+# directly by rule id: admits must match the rule's marker and length bounds.
+ruleAdmissionCases:
+  - name: slug_admits_single_dash_home
+    ruleId: claude_project_slug
+    input: "-home-alice-dev-project"
+    want: true
+  - name: slug_admits_single_dash_users
+    ruleId: claude_project_slug
+    input: "-Users-johndoe-dev-project"
+    want: true
+  - name: slug_admits_double_dash_home
+    ruleId: claude_project_slug
+    input: "laptop--home--alice--dev"
+    want: true
+  - name: slug_admits_double_dash_users
+    ruleId: claude_project_slug
+    input: "laptop--Users--johndoe--dev"
+    want: true
+  - name: slug_rejects_without_marker
+    ruleId: claude_project_slug
+    input: "project-alice-dev-project"
+    want: false
+  - name: slug_rejects_case_mismatch
+    ruleId: claude_project_slug
+    input: "-HOME-alice-dev-project"
+    want: false
+  - name: docker_admits_from
+    ruleId: docker_image_ref
+    input: "FROM myorg/myimage:latest"
+    want: true
+  - name: docker_admits_image
+    ruleId: docker_image_ref
+    input: "image: myorg/myimage:latest"
+    want: true
+  - name: docker_admits_minimum_length
+    ruleId: docker_image_ref
+    input: "FROM a/b"
+    want: true
+  - name: docker_rejects_without_literal
+    ruleId: docker_image_ref
+    input: "RUN myorg/myapp:latest"
+    want: false
+  - name: docker_rejects_case_mismatch
+    ruleId: docker_image_ref
+    input: "IMAGE: myorg/myapp:latest"
+    want: false
+  - name: docker_rejects_below_minimum_length
+    ruleId: docker_image_ref
+    input: "FROM a/"
+    want: false
