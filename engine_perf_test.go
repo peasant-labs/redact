@@ -244,7 +244,7 @@ func allTableMatches(tb testing.TB, r *DefaultRedactor, input string, rules ...R
 	if len(rules) == 0 {
 		rules = Rules
 	}
-	matches, err := detectWithRulesChecked(input, rules, len(rules), r.patterns, r.scans, nil)
+	matches, err := detectWithRulesChecked(input, rules, len(rules), r.patterns, r.scans, nil, nil)
 	if err != nil {
 		tb.Fatalf("whole-table scan failed: %v", err)
 	}

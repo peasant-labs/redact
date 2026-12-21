@@ -329,33 +329,49 @@ func combineDelivery(a, b DeliveryStatus) DeliveryStatus {
 }
 
 func (r *DefaultRedactor) redactTextChild(input string, parent *observationCall) string {
+	return r.redactTextChildAdmitted(input, parent, nil)
+}
+
+// redactTextChildAdmitted is redactTextChild with the batched prefilter's
+// admission set for input.
+func (r *DefaultRedactor) redactTextChildAdmitted(input string, parent *observationCall, admit ruleAdmission) string {
 	if parent == nil {
-		return r.redactText(input, nil)
+		return r.redactTextAdmitted(input, nil, admit)
 	}
-	return r.redactTextChildObserved(input, parent)
+	return r.redactTextChildObservedAdmitted(input, parent, admit)
 }
 
 // redactTextChildChecked is redactTextChild with the input policy's refusal
 // error returned to the caller.
 func (r *DefaultRedactor) redactTextChildChecked(input string, parent *observationCall) (string, error) {
+	return r.redactTextChildCheckedAdmitted(input, parent, nil)
+}
+
+// redactTextChildCheckedAdmitted is redactTextChildChecked with the batched
+// prefilter's admission set for input.
+func (r *DefaultRedactor) redactTextChildCheckedAdmitted(input string, parent *observationCall, admit ruleAdmission) (string, error) {
 	if parent == nil {
-		return r.redactTextChecked(input, nil)
+		return r.redactTextCheckedAdmitted(input, nil, admit)
 	}
 	child := parent.run.newCall(parent.record.CorrelationID, OperationRedactText, parent.record.CallID)
 	child.parent = parent
 	var status DeliveryStatus
 	defer child.finish(&status)
 	child.elapsed.start()
-	return r.redactTextChecked(input, child)
+	return r.redactTextCheckedAdmitted(input, child, admit)
 }
 
 func (r *DefaultRedactor) redactTextChildObserved(input string, parent *observationCall) string {
+	return r.redactTextChildObservedAdmitted(input, parent, nil)
+}
+
+func (r *DefaultRedactor) redactTextChildObservedAdmitted(input string, parent *observationCall, admit ruleAdmission) string {
 	child := parent.run.newCall(parent.record.CorrelationID, OperationRedactText, parent.record.CallID)
 	child.parent = parent
 	var status DeliveryStatus
 	defer child.finish(&status)
 	child.elapsed.start()
-	return r.redactText(input, child)
+	return r.redactTextAdmitted(input, child, admit)
 }
 
 // observeWholeValue reports a string that RedactJSON replaced whole because of

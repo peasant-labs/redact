@@ -70,13 +70,19 @@ func (r *DefaultRedactor) DetectChecked(input string) ([]Match, error) {
 }
 
 func (r *DefaultRedactor) detectChecked(input string, call *observationCall) ([]Match, error) {
+	return r.detectCheckedAdmitted(input, call, nil)
+}
+
+// detectCheckedAdmitted is detectChecked with the batched prefilter's admission
+// set for input. A nil admission scans every active rule.
+func (r *DefaultRedactor) detectCheckedAdmitted(input string, call *observationCall, admit ruleAdmission) ([]Match, error) {
 	if err := r.inputPolicy().check(len(input)); err != nil {
 		return nil, err
 	}
 	if input == "" {
 		return nil, nil
 	}
-	matches, err := r.scanChecked(input, call)
+	matches, err := r.scanCheckedAdmitted(input, call, admit)
 	if err != nil {
 		return nil, err
 	}
@@ -104,38 +110,44 @@ func (r *DefaultRedactor) scan(input string, call *observationCall) []Match {
 
 // scanChecked is scan with the input policy's error returned to the caller.
 func (r *DefaultRedactor) scanChecked(input string, call *observationCall) ([]Match, error) {
+	return r.scanCheckedAdmitted(input, call, nil)
+}
+
+// scanCheckedAdmitted is scanChecked with the batched prefilter's admission
+// set for input.
+func (r *DefaultRedactor) scanCheckedAdmitted(input string, call *observationCall, admit ruleAdmission) ([]Match, error) {
 	if input == "" {
 		return nil, nil
 	}
 
-	activeRules := make([]Rule, 0, len(Rules)+len(r.userRules))
+	activeRules := r.activeRules()
 	builtins := 0
 	for index, rule := range Rules {
-		if r.isActiveRule(rule) {
-			activeRules = append(activeRules, rule)
-			builtins++
-			if call != nil {
-				call.record.Rules = append(call.record.Rules, RuleDetection{Rule: RuleIdentity{ID: rule.ID, Origin: RuleOriginBuiltin, Index: index}, Category: rule.Category})
-			}
+		if !r.isActiveRule(rule) {
+			continue
+		}
+		builtins++
+		if call != nil {
+			call.record.Rules = append(call.record.Rules, RuleDetection{Rule: RuleIdentity{ID: rule.ID, Origin: RuleOriginBuiltin, Index: index}, Category: rule.Category})
 		}
 	}
-	for index, rule := range r.userRules {
-		if r.isActiveRule(rule) {
-			activeRules = append(activeRules, rule)
-			if call != nil {
-				origin, sourceIndex := RuleOriginConfigured, index
-				if index >= r.configuredRuleCount {
-					origin, sourceIndex = RuleOriginRuntimeXDG, index-r.configuredRuleCount
-				}
-				call.record.Rules = append(call.record.Rules, RuleDetection{Rule: RuleIdentity{ID: rule.ID, Origin: origin, Index: sourceIndex}, Category: rule.Category})
+	if call != nil {
+		for index, rule := range r.userRules {
+			if !r.isActiveRule(rule) {
+				continue
 			}
+			origin, sourceIndex := RuleOriginConfigured, index
+			if index >= r.configuredRuleCount {
+				origin, sourceIndex = RuleOriginRuntimeXDG, index-r.configuredRuleCount
+			}
+			call.record.Rules = append(call.record.Rules, RuleDetection{Rule: RuleIdentity{ID: rule.ID, Origin: origin, Index: sourceIndex}, Category: rule.Category})
 		}
 	}
 	var accepted func(int)
 	if call != nil {
 		accepted = func(index int) { call.record.Rules[index].Count++; call.record.RegexDetected.Value++ }
 	}
-	return detectWithRulesChecked(input, activeRules, builtins, r.patterns, r.scans, accepted)
+	return detectWithRulesChecked(input, activeRules, builtins, r.patterns, r.scans, admit, accepted)
 }
 
 // valueSpan is a part of the input that a rule replaces: input[start:end].
@@ -234,7 +246,7 @@ func detectWithRules(input string, rules []Rule, patterns compiledPatterns) []Ma
 // may drop a match of a built-in rule, never one of a configured rule. A
 // refused input fails closed with one match covering the whole input.
 func detectWithRulesInto(input string, rules []Rule, builtins int, patterns compiledPatterns, accepted func(ruleIndex int)) []Match {
-	matches, err := detectWithRulesChecked(input, rules, builtins, patterns, nil, accepted)
+	matches, err := detectWithRulesChecked(input, rules, builtins, patterns, nil, nil, accepted)
 	if err != nil {
 		return []Match{{Rule: inputRefusalRule, Offset: 0, Length: len(input), Category: CategorySecrets, MatchedText: input}}
 	}
@@ -243,13 +255,19 @@ func detectWithRulesInto(input string, rules []Rule, builtins int, patterns comp
 
 // detectWithRulesChecked detects with rules and returns the input policy's
 // refusal error to the caller. scans carries the chunking policy; a nil
-// scanner uses the zero-value stdlib scan plan.
-func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns compiledPatterns, scans *patternScanner, accepted func(ruleIndex int)) ([]Match, error) {
+// scanner uses the zero-value stdlib scan plan. admit, when not nil, is the
+// batched prefilter's admission set for input and names the rules detection may
+// scan; rules it does not admit are skipped exactly as a rejecting gate skips
+// them.
+func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns compiledPatterns, scans *patternScanner, admit ruleAdmission, accepted func(ruleIndex int)) ([]Match, error) {
 	var found detectedMatches
 	valueMatches := false
 	for index, rule := range rules {
 		pattern := patterns.lookup(rule.Pattern)
 		if pattern == nil {
+			continue
+		}
+		if !admit.admits(index) {
 			continue
 		}
 		if gate, gated := ruleGates[rule.Pattern]; gated && !admits(gate, input) {
