@@ -85,6 +85,13 @@ var (
 	artifactoryAPITokenPattern = regexp.MustCompile(`(?:^|[\s=:"])AKC[a-zA-Z0-9]{10,}(?:[\s"]|$)`)
 	artifactoryPasswordPattern = regexp.MustCompile(`(?:^|[\s=:"])AP[0-9A-F][a-zA-Z0-9]{8,}(?:[\s"]|$)`)
 	gitlabPATPattern           = regexp.MustCompile(`gl(?:pat|dt|ft|soat|rt)-[A-Za-z0-9_\-]{20,50}(?:[^A-Za-z0-9_]|$)`)
+	emailPattern               = regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`)
+	phoneUSPattern             = regexp.MustCompile(`(?:\+1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}`)
+	// PII patterns stay package-level so ruleGates can key on their pointer
+	// without extending the exported Rule struct.
+	ssnPattern        = regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`)
+	creditCardPattern = regexp.MustCompile(`\b(?:\d{4}[ -]?){3}\d{4}\b`)
+	ipAddressPattern  = regexp.MustCompile(`\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b`)
 )
 
 // Rules is the complete compiled rule table.
@@ -602,20 +609,20 @@ var Rules = []Rule{
 	{
 		ID:          "email",
 		Category:    CategoryPII,
-		Pattern:     regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`),
+		Pattern:     emailPattern,
 		Replacement: "<EMAIL>",
 		FilterFn:    emailFilter,
 	},
 	{
 		ID:          "phone_us",
 		Category:    CategoryPII,
-		Pattern:     regexp.MustCompile(`(?:\+1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}`),
+		Pattern:     phoneUSPattern,
 		Replacement: "<PHONE>",
 	},
 	{
 		ID:          "ssn",
 		Category:    CategoryPII,
-		Pattern:     regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`),
+		Pattern:     ssnPattern,
 		Replacement: "<SSN>",
 	},
 	{
@@ -626,13 +633,13 @@ var Rules = []Rule{
 		// format and keeps non-card numeric IDs suppressed.
 		ID:          "credit_card",
 		Category:    CategoryPII,
-		Pattern:     regexp.MustCompile(`\b(?:\d{4}[ -]?){3}\d{4}\b`),
+		Pattern:     creditCardPattern,
 		Replacement: "<CREDIT_CARD>",
 	},
 	{
 		ID:          "ip_address",
 		Category:    CategoryPII,
-		Pattern:     regexp.MustCompile(`\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b`),
+		Pattern:     ipAddressPattern,
 		Replacement: "<IP_ADDRESS>",
 	},
 

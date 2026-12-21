@@ -371,6 +371,42 @@ rules:
       - {name: putty_header, input: 'PuTTY-User-Key-File-2', shouldFlag: true}
       - {name: public_key_header, input: '-----BEGIN PUBLIC KEY-----', shouldFlag: false}
 
+  - ruleId: email
+    cases:
+      - {name: minimum_match, input: 'a@b.co', shouldFlag: true}
+      - {name: ordinary_address, input: 'user@example.com', shouldFlag: true}
+      - {name: no_at_sign, input: 'user.example.com', shouldFlag: false}
+
+  - ruleId: phone_us
+    cases:
+      - {name: minimum_match, input: '555-555-5555', shouldFlag: true}
+      - {name: international, input: '+1-555-123-4567', shouldFlag: true}
+      - {name: no_digits, input: 'abc-def-ghij', shouldFlag: false}
+      - {name: full_width_digits, input: '５５５-５５５-５５５５', shouldFlag: false}
+
+  - ruleId: ssn
+    cases:
+      - {name: minimum_match, input: '123-45-6789', shouldFlag: true}
+      - {name: embedded_rejected_alongside_match, input: 'a123-45-6789 and 123-45-6789', shouldFlag: true}
+      - {name: no_ssn_shape, input: '123-456-789', shouldFlag: false}
+      - {name: full_width_digits, input: '１２３-45-6789', shouldFlag: false}
+
+  - ruleId: credit_card
+    cases:
+      - {name: minimum_match, input: '4111111111111111', shouldFlag: true}
+      - {name: separated_match, input: '4111-1111-1111-1111', shouldFlag: true}
+      - {name: embedded_rejected_alongside_match, input: 'a4111111111111111 and 4111111111111111', shouldFlag: true}
+      - {name: short_group_sequence, input: '4111-1111-1111', shouldFlag: false}
+      - {name: full_width_digits, input: '４１１１１１１１１１１１１１１１', shouldFlag: false}
+
+  - ruleId: ip_address
+    cases:
+      - {name: minimum_match, input: '1.1.1.1', shouldFlag: true}
+      - {name: ordinary_private, input: '192.168.1.100', shouldFlag: true}
+      - {name: embedded_rejected_alongside_match, input: 'v1.2.3.4 and 192.168.1.1', shouldFlag: true}
+      - {name: octet_out_of_range, input: '999.999.999.999', shouldFlag: false}
+      - {name: full_width_digits, input: '１.１.１.１', shouldFlag: false}
+
 residues:
   - {name: artifactory_api_token, ruleId: residue_artifactory_api_token, input: 'header: AKCshort1234567890'}
   - {name: artifactory_password, ruleId: residue_artifactory_password, input: 'pass: AP6short12345'}

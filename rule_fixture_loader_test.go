@@ -75,6 +75,7 @@ var expectedRuleFamilyCounts = map[string]int{
 	"google_api_key": 4, "openai_project_key": 9,
 	"github_pat": 6, "aws_access_key": 6, "slack_token": 5,
 	"slack_webhook_url": 6, "stripe_key": 6, "private_key_block": 6,
+	"email": 3, "phone_us": 4, "ssn": 4, "credit_card": 5, "ip_address": 5,
 }
 
 var expectedResidueNames = []string{
