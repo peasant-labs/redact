@@ -190,16 +190,26 @@ required_chunk_names:
 
 chunking:
   - name: chunk_groups_small_leaves
-    why: two leaves below one chunk are prefilted in one pass without changing the gates
+    why: two leaves below one chunk are prefilted in one pass without changing the gates; the PII gates admit both leaves on their digits and length
     json: '["xoxb-123456789012","AKIAIOSFODNN7EXAMPLE"]'
     chunkBytes: 64
     want:
       - {ruleId: slack_token, entry: 0, field: "$[0]"}
+      - {ruleId: phone_us, entry: 0, field: "$[0]"}
+      - {ruleId: ssn, entry: 0, field: "$[0]"}
+      - {ruleId: credit_card, entry: 0, field: "$[0]"}
       - {ruleId: aws_access_key, entry: 1, field: "$[1]"}
+      - {ruleId: phone_us, entry: 1, field: "$[1]"}
+      - {ruleId: credit_card, entry: 1, field: "$[1]"}
   - name: chunk_keeps_an_oversized_leaf_whole
     why: a leaf above the chunk keeps its own pass and its own candidates
     json: '["xoxb-123456789012","ghp_1234567890abcdefghijklmnopqrstuvwxyz"]'
     chunkBytes: 20
     want:
       - {ruleId: slack_token, entry: 0, field: "$[0]"}
+      - {ruleId: phone_us, entry: 0, field: "$[0]"}
+      - {ruleId: ssn, entry: 0, field: "$[0]"}
+      - {ruleId: credit_card, entry: 0, field: "$[0]"}
       - {ruleId: github_pat, entry: 1, field: "$[1]"}
+      - {ruleId: phone_us, entry: 1, field: "$[1]"}
+      - {ruleId: credit_card, entry: 1, field: "$[1]"}
