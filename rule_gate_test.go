@@ -79,6 +79,14 @@ var ruleGateDeclarations = map[string]struct {
 		classes:  []byteSet{newByteRange('0', '9')},
 		minBytes: 7,
 	},
+	"claude_project_slug": {
+		literals: []string{"-home-", "-Users-"},
+		minBytes: 8,
+	},
+	"docker_image_ref": {
+		literals: []string{"FROM", "image:"},
+		minBytes: 8,
+	},
 }
 
 // leadingLiteralPrefixes records the literal the engine can extract from each
@@ -105,6 +113,8 @@ var gatedRulesWithoutLeadingLiteral = map[string]string{
 	"ssn":                   "the pattern opens with a digit class and its leading boundary is part of the match span",
 	"credit_card":           "the pattern opens with a digit group and its leading boundary is part of the match span",
 	"ip_address":            "the pattern opens with an octet class and its leading boundary is part of the match span",
+	"claude_project_slug":   "the leading boundary group is part of the match span",
+	"docker_image_ref":      "the alternation arms FROM and image: share no prefix",
 }
 
 func gatedRuleIDs() []string {
@@ -184,6 +194,25 @@ func TestRuleGateAdmissionFixtures(t *testing.T) {
 		t.Run(fixture.Name, func(t *testing.T) {
 			if got := admits(fixture.Gate.ruleGate(), fixture.Input); got != fixture.Want {
 				t.Errorf("admits(%q) = %v, want %v", fixture.Input, got, fixture.Want)
+			}
+		})
+	}
+}
+
+func TestRuleGateRuleAdmissionFixtures(t *testing.T) {
+	fixtures := mustLoadRuleGateFixtures(t)
+	for _, fixture := range fixtures.RuleAdmissionCases {
+		t.Run(fixture.Name, func(t *testing.T) {
+			rule := findRuleByID(fixture.RuleID)
+			if rule == nil {
+				t.Fatalf("rule %q is missing from Rules", fixture.RuleID)
+			}
+			gate, gated := ruleGates[rule.Pattern]
+			if !gated {
+				t.Fatalf("rule %q Pattern is missing from ruleGates", fixture.RuleID)
+			}
+			if got := admits(gate, fixture.Input); got != fixture.Want {
+				t.Errorf("admits(%q, %q) = %v, want %v", fixture.RuleID, fixture.Input, got, fixture.Want)
 			}
 		})
 	}
@@ -556,15 +585,44 @@ func TestRuleGateDeclaredBoundsAppearInEveryMatch(t *testing.T) {
 			if !fixture.ShouldFlag {
 				continue
 			}
-			matches := rule.Pattern.FindAllString(fixture.Input, -1)
-			if len(matches) == 0 {
-				t.Errorf("rule %q flagged %q in fixture %q but FindAllString returned no matches", rule.ID, fixture.Input, fixture.Name)
+			assertFlaggedInputBounds(t, rule.ID, gate, fixture.Name, fixture.Input)
+		}
+	}
+	project, err := loadProjectRuleFixtures()
+	if err != nil {
+		t.Fatalf("loadProjectRuleFixtures: %v", err)
+	}
+	for _, family := range project.Rules {
+		rule := findRuleByID(family.RuleID)
+		if rule == nil {
+			continue
+		}
+		gate, gated := ruleGates[rule.Pattern]
+		if !gated {
+			continue
+		}
+		for _, fixture := range family.Cases {
+			if !fixture.ShouldMatch {
 				continue
 			}
-			for _, matched := range matches {
-				assertDeclaredBoundsInMatch(t, rule.ID, gate, matched)
-			}
+			assertFlaggedInputBounds(t, rule.ID, gate, fixture.Name, fixture.Input)
 		}
+	}
+}
+
+func assertFlaggedInputBounds(t *testing.T, ruleID string, gate ruleGate, fixtureName, input string) {
+	t.Helper()
+	rule := findRuleByID(ruleID)
+	if rule == nil {
+		t.Fatalf("rule %q is missing from Rules", ruleID)
+	}
+	matches := rule.Pattern.FindAllString(input, -1)
+	if len(matches) == 0 {
+		t.Errorf("rule %q flagged %q in fixture %q but FindAllString returned no matches", rule.ID, input, fixtureName)
+		return
+	}
+	for _, matched := range matches {
+		assertDeclaredBoundsInMatch(t, rule.ID, gate, matched)
 	}
 }
 
@@ -758,6 +816,15 @@ func gateCorpus(t *testing.T) []string {
 	t.Helper()
 	var corpus []string
 	for _, family := range mustLoadRuleFixtures(t).Rules {
+		for _, fixture := range family.Cases {
+			corpus = append(corpus, fixture.Input)
+		}
+	}
+	project, err := loadProjectRuleFixtures()
+	if err != nil {
+		t.Fatalf("loadProjectRuleFixtures: %v", err)
+	}
+	for _, family := range project.Rules {
 		for _, fixture := range family.Cases {
 			corpus = append(corpus, fixture.Input)
 		}

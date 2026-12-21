@@ -86,11 +86,19 @@ type ruleGateClassWitnessFixture struct {
 	Input  string      `yaml:"input"`
 }
 
+type ruleGateRuleAdmissionFixture struct {
+	Name   string `yaml:"name"`
+	RuleID string `yaml:"ruleId"`
+	Input  string `yaml:"input"`
+	Want   bool   `yaml:"want"`
+}
+
 type ruleGateFixtures struct {
-	ByteSets        []byteSetFixture              `yaml:"byteSets"`
-	AdmissionCases  []ruleGateAdmissionFixture    `yaml:"admissionCases"`
-	ValidationCases []ruleGateValidationFixture   `yaml:"validationCases"`
-	ClassWitnesses  []ruleGateClassWitnessFixture `yaml:"classWitnesses"`
+	ByteSets           []byteSetFixture               `yaml:"byteSets"`
+	AdmissionCases     []ruleGateAdmissionFixture     `yaml:"admissionCases"`
+	ValidationCases    []ruleGateValidationFixture    `yaml:"validationCases"`
+	ClassWitnesses     []ruleGateClassWitnessFixture  `yaml:"classWitnesses"`
+	RuleAdmissionCases []ruleGateRuleAdmissionFixture `yaml:"ruleAdmissionCases"`
 }
 
 var expectedRuleGateByteSetNames = []string{
@@ -146,6 +154,21 @@ var expectedRuleGateClassWitnessNames = []string{
 	"ip_address_digit_class",
 }
 
+var expectedRuleGateRuleAdmissionNames = []string{
+	"slug_admits_single_dash_home",
+	"slug_admits_single_dash_users",
+	"slug_admits_double_dash_home",
+	"slug_admits_double_dash_users",
+	"slug_rejects_without_marker",
+	"slug_rejects_case_mismatch",
+	"docker_admits_from",
+	"docker_admits_image",
+	"docker_admits_minimum_length",
+	"docker_rejects_without_literal",
+	"docker_rejects_case_mismatch",
+	"docker_rejects_below_minimum_length",
+}
+
 func mustLoadRuleGateFixtures(t *testing.T) ruleGateFixtures {
 	t.Helper()
 	var fixtures ruleGateFixtures
@@ -170,6 +193,7 @@ func validateRuleGateFixtures(fixtures ruleGateFixtures) error {
 		{"admissionCases", expectedRuleGateAdmissionNames, fixtureNames(fixtures.AdmissionCases, func(row ruleGateAdmissionFixture) string { return row.Name })},
 		{"validationCases", expectedRuleGateValidationNames, fixtureNames(fixtures.ValidationCases, func(row ruleGateValidationFixture) string { return row.Name })},
 		{"classWitnesses", expectedRuleGateClassWitnessNames, fixtureNames(fixtures.ClassWitnesses, func(row ruleGateClassWitnessFixture) string { return row.Name })},
+		{"ruleAdmissionCases", expectedRuleGateRuleAdmissionNames, fixtureNames(fixtures.RuleAdmissionCases, func(row ruleGateRuleAdmissionFixture) string { return row.Name })},
 	}
 	seen := make(map[string]struct{})
 	for _, family := range families {
@@ -227,6 +251,14 @@ func validateRuleGateFixtures(fixtures ruleGateFixtures) error {
 		}
 		if row.Class.byteSet().empty() {
 			return fmt.Errorf("%s classWitness %q declares an empty class; a witness must name the over-declared class", ruleGateFixturePath, row.Name)
+		}
+	}
+	for _, row := range fixtures.RuleAdmissionCases {
+		if row.RuleID == "" {
+			return fmt.Errorf("%s ruleAdmissionCase %q has no ruleId; name the gated rule", ruleGateFixturePath, row.Name)
+		}
+		if row.Input == "" {
+			return fmt.Errorf("%s ruleAdmissionCase %q has empty input; supply the value to admit", ruleGateFixturePath, row.Name)
 		}
 	}
 	return nil

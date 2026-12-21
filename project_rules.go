@@ -4,6 +4,10 @@ import "regexp"
 
 var gitRemoteSSHPattern = regexp.MustCompile(`git@(?:github\.com|gitlab\.com|bitbucket\.org):[a-zA-Z0-9_.-]+/[^\s"'\\]+`)
 
+// dockerImageRefPattern stays package-level so ruleGates can key on its
+// pointer without extending the exported Rule struct.
+var dockerImageRefPattern = regexp.MustCompile(`(?:FROM|image:)\s+[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(?::[a-zA-Z0-9_.-]+)?`)
+
 // init appends the 10 CategoryProject rules to the shared Rules table. Most use
 // the category's Standard minimum; git remotes and branch output explicitly
 // require Maximum.
@@ -105,7 +109,7 @@ var projectRules = []Rule{
 		// The tag portion (:tag) is optional and must consist of alphanum + dots + dashes.
 		ID:          "docker_image_ref",
 		Category:    CategoryProject,
-		Pattern:     regexp.MustCompile(`(?:FROM|image:)\s+[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(?::[a-zA-Z0-9_.-]+)?`),
+		Pattern:     dockerImageRefPattern,
 		Replacement: "<DOCKER_IMAGE>",
 	},
 	{

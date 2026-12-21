@@ -170,6 +170,16 @@ var ruleGates = map[*regexp.Regexp]ruleGate{
 		requiredClasses:  []byteSet{newByteRange('0', '9')},
 		minMatchBytes:    7,
 	},
+	claudeProjectSlugPattern: {
+		id:               "claude_project_slug",
+		requiredLiterals: []string{"-home-", "-Users-"},
+		minMatchBytes:    8,
+	},
+	dockerImageRefPattern: {
+		id:               "docker_image_ref",
+		requiredLiterals: []string{"FROM", "image:"},
+		minMatchBytes:    8,
+	},
 }
 
 // validateRuleGates ensures every rule referenced by ruleGates still carries

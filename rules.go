@@ -92,6 +92,9 @@ var (
 	ssnPattern        = regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`)
 	creditCardPattern = regexp.MustCompile(`\b(?:\d{4}[ -]?){3}\d{4}\b`)
 	ipAddressPattern  = regexp.MustCompile(`\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b`)
+	// claudeProjectSlugPattern stays package-level so ruleGates can key on
+	// its pointer without extending the exported Rule struct.
+	claudeProjectSlugPattern = regexp.MustCompile(`(^|\W)(-(?:home|Users)-)([a-zA-Z0-9_][a-zA-Z0-9_.-]*?)(-)`)
 )
 
 // Rules is the complete compiled rule table.
@@ -682,7 +685,7 @@ var Rules = []Rule{
 		// stage in RedactMetadata covers a project slug the field itself identifies.
 		ID:          "claude_project_slug",
 		Category:    CategoryPaths,
-		Pattern:     regexp.MustCompile(`(^|\W)(-(?:home|Users)-)([a-zA-Z0-9_][a-zA-Z0-9_.-]*?)(-)`),
+		Pattern:     claudeProjectSlugPattern,
 		Replacement: "${1}${2}<USER>${4}",
 	},
 	{
