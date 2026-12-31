@@ -108,7 +108,13 @@ package redact
 //	         key in, in the strings of a JSON array, and cut off at either
 //	         end. It also finds ENCRYPTED keys and the private part of a PuTTY
 //	         file. An END line with no key text in front of it stays.
-const RuleSetVersion = "3.2.2"
+//	3.2.3 — every rule also reads the decoded form of JSON text, so a value
+//	         written with \u0040, \/ or \\ is found, up to four levels deep.
+//	         A match ends inside its JSON string: unix_home_path and
+//	         windows_home_path stop at a quote, a token gives back the quote
+//	         after it, and a home folder followed by a word and a quote or a
+//	         line end is no longer left for a name of two words.
+const RuleSetVersion = "3.2.3"
 
 // Version returns the rule set version string.
 // It can be called without instantiating a Redactor.

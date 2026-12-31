@@ -71,6 +71,7 @@ type patternScanner struct {
 	policy MaxInputBytesPolicy
 	engine engine
 	plans  map[*regexp.Regexp]*scanPlan
+	depth  int // how many times the scanned text was decoded, see escaped_text.go
 }
 
 func newPatternScanner(policy MaxInputBytesPolicy, e engine, rules, userRules []Rule, residue []ResidueRule) *patternScanner {

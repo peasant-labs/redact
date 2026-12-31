@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 )
 
 // Match represents a single detected sensitive pattern in the input string.
@@ -277,9 +278,6 @@ func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns c
 			}
 		}
 	}
-	if len(found.matches) == 0 {
-		return nil, nil
-	}
 	// Order by offset. Two matches that start at the same offset are ordered
 	// longest first, so Redact, which keeps the first of two overlapping
 	// matches, never prefers a rule that covers less of the same text. Two
@@ -290,6 +288,9 @@ func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns c
 	}
 	if privateKeys {
 		found.settlePrivateKeys(input)
+	}
+	if err := found.addEscaped(input, rules, builtins, patterns, scans); err != nil {
+		return nil, err
 	}
 	if accepted != nil {
 		for _, source := range found.sources {
@@ -323,6 +324,8 @@ type matchSource struct {
 	value     bool
 	construct int
 	builtin   bool
+	// part is set on a match in decoded text (see escaped_text.go).
+	part int
 }
 
 func (d *detectedMatches) add(match Match, source matchSource) {
@@ -509,9 +512,16 @@ func redactWithRules(input string, matches []Match, rules []Rule, patterns compi
 		if value, isValue := valueRules[rule.Pattern]; ok && isValue {
 			// The match is a value the rule found inside its pattern match.
 			appliedReplacement = value.placeholder
+		} else if ok && rule.Pattern != nil && needsExpansion(replacement) && strings.IndexByte(input[m.Offset:end], '\\') >= 0 {
+			appliedReplacement = expandEscaped(rule, input[m.Offset:end])
 		} else if replacement != "" && containsBackref(replacement) {
 			if ok && rule.Pattern != nil {
-				appliedReplacement = patterns.lookup(rule.Pattern).ReplaceAllString(input[m.Offset:end], replacement)
+				text := input[m.Offset:end]
+				appliedReplacement = patterns.lookup(rule.Pattern).ReplaceAllString(text, replacement)
+				if appliedReplacement == text && !rule.Pattern.MatchString(text) {
+					// The match was shortened, so its groups are gone.
+					appliedReplacement = groupReference.ReplaceAllLiteralString(replacement, "")
+				}
 			}
 		}
 		out = append(out, appliedReplacement...)

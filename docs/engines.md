@@ -48,6 +48,9 @@ a span runs on the standard library, whichever engine was injected:
   `private_key_block` finds the lines that mark a key, and the scan reads the
   text around them. `RedactJSON` also reads the strings of an array as lines
   when one of them holds such a mark, and finds the mark with Go's `regexp`.
+- The decoding of JSON escapes (`escaped_text.go`). The patterns then run on the
+  decoded text through the injected engine, once more for each level of
+  escaping, up to four times. Only the parts that hold an escape are decoded.
 - The decisions `RedactJSON` makes from an object key alone: the value test
   for a key that names a secret, and the member name and value shape of a JSON
   Web Key.
