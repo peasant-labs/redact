@@ -20,8 +20,8 @@ var ruleGateDeclarations = map[string]struct {
 	foldCase bool
 }{
 	"private_key_block": {
-		literals: []string{"PRIVATE KEY", "PuTTY-User-Key-File-2"},
-		minBytes: 21,
+		literals: []string{"PRIVATE KEY", "PuTTY-User-Key-File-", "Private-"},
+		minBytes: 14,
 	},
 	"slack_webhook_url": {
 		literals: []string{"hooks.slack.com/services/"},

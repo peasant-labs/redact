@@ -149,7 +149,8 @@ type valueSpan struct{ start, end, construct int }
 // span means the match holds nothing to redact.
 //
 // A span usually lies inside the match. It may end after it, when the pattern
-// stops at a character that the value continues through.
+// stops at a character that the value continues through. The span of a private
+// key also starts before it, when the match is the END line of the key.
 //
 // A finder reads the match with the standard library's regexp package,
 // whichever engine found the match.
@@ -189,6 +190,7 @@ var valueRules = map[*regexp.Regexp]valueRule{
 	urlQuerySecretPattern:   {id: urlQuerySecretRuleID, find: urlQuerySecretValues, placeholder: keyNameSecretPlaceholder, recovery: "${before}" + keyNameSecretPlaceholder},
 	cookieHeaderPattern:     {id: cookieHeaderRuleID, find: cookieHeaderValues, placeholder: cookieHeaderPlaceholder, recovery: "${before}" + cookieHeaderPlaceholder},
 	curlUserPasswordPattern: {id: curlUserPasswordRuleID, find: curlUserPasswordValues, placeholder: curlUserPasswordPlaceholder, recovery: curlUserPasswordReplacement},
+	privateKeyBlockPattern:  {id: privateKeyRuleID, find: privateKeyValues, placeholder: privateKeyPlaceholder, knowsFormat: true},
 	// The rules built by prefixTokenRule add themselves.
 }
 
@@ -246,7 +248,7 @@ func detectWithRulesInto(input string, rules []Rule, builtins int, patterns comp
 // scanner uses the zero-value stdlib scan plan.
 func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns compiledPatterns, scans *patternScanner, accepted func(ruleIndex int)) ([]Match, error) {
 	var found detectedMatches
-	valueMatches := false
+	valueMatches, privateKeys := false, false
 	for index, rule := range rules {
 		pattern := patterns.lookup(rule.Pattern)
 		if pattern == nil {
@@ -266,6 +268,7 @@ func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns c
 				for _, span := range values.find(matched, input, loc[0]) {
 					found.add(Match{Rule: rule.ID, Offset: span.start, Length: span.end - span.start, Category: rule.Category, MatchedText: input[span.start:span.end]}, matchSource{rule: index, value: !values.knowsFormat, construct: span.construct, builtin: index < builtins})
 					valueMatches = valueMatches || !values.knowsFormat
+					privateKeys = privateKeys || values.id == privateKeyRuleID
 				}
 				continue
 			}
@@ -281,9 +284,12 @@ func detectWithRulesChecked(input string, rules []Rule, builtins int, patterns c
 	// longest first, so Redact, which keeps the first of two overlapping
 	// matches, never prefers a rule that covers less of the same text. Two
 	// matches of one span keep the order of the rule table.
-	sort.Stable(&found)
+	sortMatches(&found)
 	if valueMatches {
 		found.resolveValueOverlaps(input)
+	}
+	if privateKeys {
+		found.settlePrivateKeys(input)
 	}
 	if accepted != nil {
 		for _, source := range found.sources {
@@ -425,9 +431,13 @@ func (d *detectedMatches) resolveValueOverlaps(input string) {
 	if moved {
 		// A value match that lost its start now begins after matches that lie
 		// inside the match before it. Restore the order Detect promises.
-		sort.Stable(d)
+		sortMatches(d)
 	}
 }
+
+// sortMatches orders matches by offset and longest first at one offset. Two
+// matches of one span keep the order of the rule table.
+func sortMatches(d *detectedMatches) { sort.Stable(d) }
 
 // Redact replaces the byte spans identified by matches in input with their rule
 // replacements, then returns the resulting string. It does NOT re-scan — only

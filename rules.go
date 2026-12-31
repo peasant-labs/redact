@@ -81,7 +81,6 @@ var (
 	stripeKeyPattern           = regexp.MustCompile(`(?:r|s)k_(?:live|test)_[0-9a-zA-Z]{24,}`)
 	slackTokenPattern          = regexp.MustCompile(`(?i)xox[abopsr]-(?:\d+-)+[a-z0-9]+`)
 	slackWebhookURLPattern     = regexp.MustCompile(`(?i)https://hooks\.slack\.com/services/T[a-zA-Z0-9_]+/B[a-zA-Z0-9_]+/[a-zA-Z0-9_]+`)
-	privateKeyBlockPattern     = regexp.MustCompile(`(?:-----BEGIN (?:RSA |EC |DSA |OPENSSH |SSH2 ENCRYPTED )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-----|PuTTY-User-Key-File-2)`)
 	artifactoryAPITokenPattern = regexp.MustCompile(`(?:^|[\s=:"])AKC[a-zA-Z0-9]{10,}(?:[\s"]|$)`)
 	artifactoryPasswordPattern = regexp.MustCompile(`(?:^|[\s=:"])AP[0-9A-F][a-zA-Z0-9]{8,}(?:[\s"]|$)`)
 	gitlabPATPattern           = regexp.MustCompile(`gl(?:pat|dt|ft|soat|rt)-[A-Za-z0-9_\-]{20,50}(?:[^A-Za-z0-9_]|$)`)
@@ -256,20 +255,15 @@ var Rules = []Rule{
 		Replacement: "<JWT_TOKEN>",
 	},
 	{
-		// Private key PEM header. Aligned with detect-secrets/private_key.py:
-		//   BEGIN (DSA|EC|OPENSSH|PGP|RSA|SSH2 ENCRYPTED|PRIVATE) KEY
-		// plus PuTTY-User-Key-File-2 sentinel.
-		//
-		// PGP has its own dedicated arm because real PGP headers include the word
-		// "BLOCK" — the correct header is "-----BEGIN PGP PRIVATE KEY BLOCK-----",
-		// not "-----BEGIN PGP PRIVATE KEY-----". Keeping PGP inside the optional-
-		// prefix group would generate the wrong (non-existent) "BEGIN PGP PRIVATE KEY"
-		// form. All other key types (RSA, EC, DSA, OPENSSH, SSH2 ENCRYPTED) use the
-		// standard "BEGIN {TYPE} PRIVATE KEY" form without BLOCK.
-		ID:          "private_key_block",
+		// A private key, from its BEGIN line to its END line. The pattern finds
+		// the marker lines, and privateKeyValues takes the text between them
+		// (see private_key.go). It covers what detect-secrets/private_key.py
+		// names, which looks for the BEGIN line alone.
+		ID:          privateKeyRuleID,
 		Category:    CategorySecrets,
 		Pattern:     privateKeyBlockPattern,
-		Replacement: "<PRIVATE_KEY>",
+		Replacement: privateKeyPlaceholder,
+		FilterFn:    hasValue(privateKeyValues),
 	},
 	{
 		// Generic API key in assignment form. No direct detect-secrets equivalent

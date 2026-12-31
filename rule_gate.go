@@ -95,8 +95,8 @@ func (b byteSet) empty() bool {
 var ruleGates = map[*regexp.Regexp]ruleGate{
 	privateKeyBlockPattern: {
 		id:               "private_key_block",
-		requiredLiterals: []string{"PRIVATE KEY", "PuTTY-User-Key-File-2"},
-		minMatchBytes:    21,
+		requiredLiterals: []string{"PRIVATE KEY", "PuTTY-User-Key-File-", "Private-"},
+		minMatchBytes:    14,
 	},
 	slackWebhookURLPattern: {
 		id:               "slack_webhook_url",

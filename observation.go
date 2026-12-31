@@ -362,7 +362,8 @@ func (r *DefaultRedactor) redactTextChildObserved(input string, parent *observat
 // the key that holds it. No text pass runs on such a value, so this emits the
 // child record that pass would have emitted: one RedactText call with one
 // detection of the rule. Without it an observed run would report nothing for a
-// redaction that Report() counts.
+// redaction that Report() counts. A private key that RedactJSON finds over
+// several strings of an array is reported the same way.
 func (r *DefaultRedactor) observeWholeValue(parent *observationCall, ruleID string) {
 	if parent == nil {
 		return
