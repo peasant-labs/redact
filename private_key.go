@@ -65,7 +65,7 @@ func privateKeyValues(matched, input string, offset int) []valueSpan {
 	case strings.HasPrefix(marker, "BEGIN"):
 		span = valueSpan{start: offset, end: keyTextAfter(input, offset, end, true)}
 	case strings.HasPrefix(marker, "END"):
-		start := keyTextBefore(input, offset)
+		start := keyTextBefore(input, offset, end)
 		if start == offset {
 			// An END line with no key text in front of it says nothing.
 			return nil
@@ -88,21 +88,32 @@ func privateKeyValues(matched, input string, offset int) []valueSpan {
 		if end = keyEndMarker(input, offset); end == 0 {
 			return nil
 		}
-		span = valueSpan{start: keyTextBefore(input, offset), end: end}
+		span = valueSpan{start: keyTextBefore(input, offset, end), end: end}
 	}
 	span.construct = span.start
 	return []valueSpan{span}
+}
+
+// lineFrame is what stands around a marker on its line, when it is short enough
+// to stand around the other lines too: "12\t", "> ", "key.pem:3:", the date of a
+// log line, the sign "cat -e" puts at a line end, or an echo command.
+type lineFrame struct {
+	prefix, suffix string
+}
+
+func frameOf(input string, start, end int) lineFrame {
+	return lineFrame{prefix: linePrefix(input, start), suffix: lineSuffix(input, end)}
 }
 
 // keyTextAfter returns where the key that starts with the marker input[start:end]
 // ends. A key that reaches its END line may hold anything a line of a key can
 // be, however short. One that does not is cut off, and is read more strictly.
 func keyTextAfter(input string, start, end int, headers bool) int {
-	prefix := linePrefix(input, start)
-	if stop, closed := scanKeyText(input, end, prefix, headers, true); closed {
+	frame := frameOf(input, start, end)
+	if stop, closed := scanKeyText(input, end, frame, headers, true); closed {
 		return stop
 	}
-	stop, _ := scanKeyText(input, end, prefix, headers, false)
+	stop, _ := scanKeyText(input, end, frame, headers, false)
 	return stop
 }
 
@@ -110,7 +121,7 @@ func keyTextAfter(input string, start, end int, headers bool) int {
 // piece it accepts. closed reports that it reached the end marker, which it then
 // includes. With lenient set it accepts what is key text only if the key is
 // closed, and the caller must drop a result that is not.
-func scanKeyText(input string, pos int, prefix string, headers, lenient bool) (end int, closed bool) {
+func scanKeyText(input string, pos int, frame lineFrame, headers, lenient bool) (end int, closed bool) {
 	end = pos
 	previousLong := true // the marker counts as a full line
 	inBody := false      // a piece of key text was accepted
@@ -118,7 +129,7 @@ func scanKeyText(input string, pos int, prefix string, headers, lenient bool) (e
 	loneWord := false    // the line so far is one piece that could be a word
 	shortLast := false   // a cut-off last line was accepted
 	for {
-		gap := skipKeyGap(input, pos, prefix, lineStart || pos == end && !inBody, lenient)
+		gap := skipKeyGap(input, pos, frame, lineStart || pos == end && !inBody, lenient)
 		pos = gap.end
 		if gap.lineEnds > 0 {
 			lineStart, loneWord = true, false
@@ -147,13 +158,13 @@ func scanKeyText(input string, pos int, prefix string, headers, lenient bool) (e
 		case lenient:
 			// Without its neighbours a short piece can be a word. A line of
 			// two of them is prose.
-			if piece.isWord() && (sameLine && !previousLong || loneWord || !endsLine(input, piece.end)) {
+			if piece.isWord() && (sameLine && !previousLong || loneWord || !endsLine(input, piece.end, frame.suffix)) {
 				return end, false
 			}
 			loneWord = piece.isWord()
 			previousLong = false
 		default:
-			if !previousLong || shortLast || piece.isWord() || !piece.padded && !endsLine(input, piece.end) {
+			if !previousLong || shortLast || piece.isWord() || !piece.padded && !endsLine(input, piece.end, frame.suffix) {
 				return end, false
 			}
 			previousLong, shortLast = false, true
@@ -170,11 +181,11 @@ func scanKeyText(input string, pos int, prefix string, headers, lenient bool) (e
 // It goes back line by line and reads each line forward. Up to two short lines
 // can stand in front of the marker: the end of the key and a PGP checksum. The
 // line at the top can be short too, when the cut went through it.
-func keyTextBefore(input string, start int) int {
+func keyTextBefore(input string, start, end int) int {
 	begin := start
 	lineStart, more := keyLineStart(input, start)
-	line := readKeyLine(input, lineStart, start, "")
-	prefix := ""
+	line := readKeyLine(input, lineStart, start, lineFrame{})
+	frame := lineFrame{suffix: lineSuffix(input, end)}
 	switch {
 	case line.full:
 		begin = line.start
@@ -182,13 +193,13 @@ func keyTextBefore(input string, start int) int {
 		begin = line.tail
 	case !line.blank:
 		// Other text in front of the marker: the other lines may have it too.
-		prefix = linePrefix(input, start)
+		frame.prefix = linePrefix(input, start)
 	}
 	short, blanks := 0, 0
 	for more && (line.whole || begin == start) {
 		lineEnd := keyLineBreakBefore(input, lineStart)
 		lineStart, more = keyLineStart(input, lineEnd)
-		line = readKeyLine(input, lineStart, lineEnd, prefix)
+		line = readKeyLine(input, lineStart, lineEnd, frame)
 		switch {
 		case line.blank:
 			if blanks++; blanks > 2 {
@@ -235,13 +246,13 @@ type keyLine struct {
 	blank, single, word bool
 }
 
-func readKeyLine(input string, from, to int, prefix string) keyLine {
+func readKeyLine(input string, from, to int, frame lineFrame) keyLine {
 	input = input[:to]
-	pos := skipLinePrefix(input, from, prefix)
+	pos := skipLinePrefix(input, from, frame.prefix)
 	line := keyLine{start: to, tail: to, whole: true, blank: true}
 	pieces, atStart := 0, pos == from
 	for {
-		pos = skipKeyGap(input, pos, "", atStart, false).end
+		pos = skipKeyGap(input, pos, lineFrame{suffix: frame.suffix}, atStart, false).end
 		if pos >= to {
 			break
 		}
@@ -281,16 +292,22 @@ func readKeyLine(input string, from, to int, prefix string) keyLine {
 }
 
 // keyLineStart returns where the line that ends at pos starts, and whether a
-// line end is in front of it. A marker in the same line also ends the search.
+// line end is in front of it. Another marker in the line also ends the search,
+// so that many on one line are not read again and again.
 func keyLineStart(input string, pos int) (start int, more bool) {
 	for pos > 0 {
 		r, width := previousKeyRune(input, pos)
 		if r == '\n' || r == '\r' {
 			return pos, true
 		}
-		if r == '-' {
+		switch r {
+		case '-':
 			width = pos - len(strings.TrimRight(input[:pos], "-"))
 			if width >= markerHyphens {
+				return pos, false
+			}
+		case 'P':
+			if atMarkerName(input, pos-width) {
 				return pos, false
 			}
 		}
@@ -323,14 +340,20 @@ type keyPiece struct {
 	runes, uppers, lowers, digits     int
 	signs, humps, hexOnly             int
 	lastLower, padded, ended, setting bool
+	last                              rune // the character read last
+	unnamed                           bool
 }
 
 func (p *keyPiece) add(r rune) {
+	letter := 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' && (p.last < 'A' || p.last > 'Z')
+	digit := '0' <= p.last && p.last <= '9'
+	p.unnamed = p.unnamed || r == '+' || r == '=' || letter && digit || !letter && 'A' <= r && r <= 'Z'
+	p.last = r
 	switch {
 	case r == '=':
 		p.padded, p.ended = true, p.runes > p.signs // not after a diff sign
 		return
-	case p.ended:
+	case p.ended && r != '+' && r != '/':
 		p.setting = true
 		return
 	case 'A' <= r && r <= 'Z':
@@ -372,10 +395,15 @@ func (p *keyPiece) isKeyLine() bool {
 	return !p.isWord()
 }
 
+// isName reports whether the piece is built like the name of a file or a type:
+// words that start with one capital at most, with digits at their end only, and
+// slashes between them. Random text this long almost never is.
+func (p *keyPiece) isName() bool { return p.runes >= keyLineMinRunes && !p.unnamed }
+
 // isWord reports whether the piece reads as a word, a name in camel case or a
 // path of such words, and not as a piece of a key.
 func (p *keyPiece) isWord() bool {
-	if p.setting {
+	if p.setting || p.isName() {
 		return true
 	}
 	if p.digits > 0 || p.padded {
@@ -383,6 +411,15 @@ func (p *keyPiece) isWord() bool {
 	}
 	if p.lowers == 0 || p.uppers == 0 {
 		return true
+	}
+	// The longer the piece, the fewer capitals a name has and the less often
+	// random text has no digit. A line of a key is longer than any name but one
+	// that isName knows.
+	switch {
+	case p.runes >= keyLineCertainRunes:
+		return false
+	case p.runes >= keyLineMinRunes:
+		return p.uppers*4 <= p.runes
 	}
 	return p.uppers*3 <= p.runes && p.humps*4 <= p.runes
 }
@@ -507,14 +544,19 @@ type keyGap struct {
 
 // skipKeyGap skips what tools and people put between the pieces of a key: line
 // ends, spaces, and at the start of a line a quote mark, a comment sign, a diff
-// sign, a line number or the text that also stands in front of the marker.
-func skipKeyGap(input string, pos int, prefix string, lineStart, lenient bool) keyGap {
-	gap := keyGap{end: pos}
+// sign, a line number or the text that also stands in front of the marker, and
+// at the end of a line the text that also stands after it.
+func skipKeyGap(input string, pos int, frame lineFrame, lineStart, lenient bool) keyGap {
+	gap := keyGap{end: skipLineSuffix(input, pos, frame.suffix)}
 	for gap.end < len(input) {
 		if lineStart && gap.lineEnds > 0 {
-			if after := skipLinePrefix(input, gap.end, prefix); after > gap.end {
-				gap.end = after
+			if after := skipLinePrefix(input, gap.end, frame.prefix); after > gap.end {
+				gap.end = skipLineSuffix(input, after, frame.suffix)
 				lineStart = false
+				continue
+			}
+			if after := skipLineSuffix(input, gap.end, frame.suffix); after > gap.end {
+				gap.end = after // an empty line
 				continue
 			}
 		}
@@ -540,7 +582,7 @@ func skipKeyGap(input string, pos int, prefix string, lineStart, lenient bool) k
 				lineStart = true
 			}
 		case r == '\x1b':
-			width = terminalCodeWidth(input[gap.end:])
+			width = terminalCodeWidth(input[gap.end:], width)
 		case r == '-':
 			// One hyphen is a diff sign or a list. More start a marker.
 			run := len(input[gap.end:]) - len(strings.TrimLeft(input[gap.end:], "-"))
@@ -597,7 +639,8 @@ func startsWithLineFeed(input string) bool {
 // endsLine reports whether nothing that belongs to a sentence follows pos on
 // its line. A cut-off line ends at the end of the text or in front of a notice
 // such as "...".
-func endsLine(input string, pos int) bool {
+func endsLine(input string, pos int, suffix string) bool {
+	pos = skipLineSuffix(input, pos, suffix)
 	for pos < len(input) {
 		r, width := nextKeyRune(input, pos)
 		switch r {
@@ -657,7 +700,9 @@ func skipLinePrefix(input string, pos int, prefix string) int {
 	for i < len(prefix) {
 		class := prefixClass(prefix[i])
 		if class == nil {
-			if at == len(input) || input[at] != prefix[i] {
+			// grep writes ":" after the name and number of a line that matched
+			// and "-" after those of the lines around it.
+			if at == len(input) || input[at] != prefix[i] && (!isGrepSign(prefix[i]) || !isGrepSign(input[at])) {
 				return pos
 			}
 			at, i = at+1, i+1
@@ -677,6 +722,52 @@ func skipLinePrefix(input string, pos int, prefix string) int {
 	return at
 }
 
+// lineSuffix returns what stands after the marker that ends at end on its line,
+// when it is short and holds no key text: a key can be written on one line.
+func lineSuffix(input string, end int) string {
+	stop := end
+	for stop < len(input) && stop-end <= linePrefixMaxBytes {
+		r, width := nextKeyRune(input, stop)
+		if r == '\n' || r == '\r' {
+			break
+		}
+		if piece := readKeyPiece(input, stop); piece.isKeyLine() || r == '-' && strings.HasPrefix(input[stop:], "----") {
+			return ""
+		} else if piece.end > stop {
+			width = piece.end - stop
+		}
+		stop += width
+	}
+	if stop-end > linePrefixMaxBytes || strings.TrimSpace(input[end:stop]) == "" {
+		return ""
+	}
+	return input[end:stop]
+}
+
+// skipLineSuffix returns the position after suffix at pos when the line ends
+// there, or pos. A sign the suffix starts with can have been read as the last
+// character of the key text, as the "+" of "+}".
+func skipLineSuffix(input string, pos int, suffix string) int {
+	if suffix == "" {
+		return pos
+	}
+	for _, text := range []string{suffix, strings.TrimLeft(suffix, "+/=")} {
+		after := pos + len(text)
+		if !strings.HasPrefix(input[pos:], text) {
+			continue
+		}
+		if after == len(input) {
+			return after
+		}
+		if r, _ := nextKeyRune(input, after); r == '\n' || r == '\r' {
+			return after
+		}
+	}
+	return pos
+}
+
+func isGrepSign(c byte) bool { return c == ':' || c == '-' }
+
 func prefixClass(c byte) func(byte) bool {
 	switch {
 	case '0' <= c && c <= '9':
@@ -688,17 +779,18 @@ func prefixClass(c byte) func(byte) bool {
 }
 
 // terminalCodeWidth returns the length of the terminal color code input starts
-// with, or one.
-func terminalCodeWidth(input string) int {
-	if len(input) < 2 || input[1] != '[' {
-		return 1
+// with. escape is the length of its first character, which can be written as an
+// escape itself.
+func terminalCodeWidth(input string, escape int) int {
+	if escape >= len(input) || input[escape] != '[' {
+		return escape
 	}
-	for i := 2; i < len(input) && i < 16; i++ {
+	for i := escape + 1; i < len(input) && i < escape+16; i++ {
 		if c := input[i]; '@' <= c && c <= '~' {
 			return i + 1
 		}
 	}
-	return 1
+	return escape
 }
 
 // markupWidth returns the length of the HTML tag or character reference that

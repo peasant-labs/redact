@@ -7,7 +7,7 @@
 #
 # `keys` are the formats, each a list of lines. `layouts` are the ways a tool or a
 # person prints lines: `prefix` and `suffix` stand around each line, with {n} for
-# its number and {n6} for the number in six places, and `join` between two lines.
+# its number (`first` instead of `prefix` in front of the first) and {n6} for the number in six places, and `join` between two lines.
 # `body_only` leaves out the keys that have header lines.
 # `cuts` say which lines are missing. Every key is read in every layout with every
 # cut, between the texts in `around`, and all of its lines must be replaced and
@@ -38,7 +38,7 @@ keys:
   - name: putty
     lines: ["Private-Lines: 3", "{key 64}", "{key 64}", "{key 40}", "Private-MAC: {hex 64}"]
 
-required_layouts: [plain, crlf, indented, quoted, quoted_twice, tab_numbers, arrow_numbers, colon_numbers, bar_numbers, comment, slashes, diff_added, diff_removed, grep_file, log_prefix, string_literals, shell_continuation, table_bar, escaped, escaped_crlf, escaped_twice, escaped_numbers, one_line_spaces, one_line_joined]
+required_layouts: [plain, crlf, indented, quoted, quoted_twice, tab_numbers, arrow_numbers, colon_numbers, bar_numbers, comment, slashes, diff_added, diff_removed, diff_coloured, diff_coloured_escaped, diff_coloured_escaped_twice, word_diff_added, word_diff_removed, line_end_signs, line_end_signs_crlf, echo_append, grep_file, grep_context, search_context, grep_coloured, log_prefix, string_literals, shell_continuation, table_bar, escaped, escaped_crlf, escaped_twice, escaped_numbers, one_line_spaces, one_line_joined]
 layouts:
   - {name: plain, join: "\n"}
   - {name: crlf, join: "\r\n"}
@@ -54,6 +54,19 @@ layouts:
   - {name: diff_added, prefix: "+", join: "\n"}
   - {name: diff_removed, prefix: "-", join: "\n"}
   - {name: grep_file, prefix: "deploy/id_made_up:{n}:", join: "\n"}
+  # The line that matched has ":" where the lines after it have "-".
+  - {name: grep_context, first: "deploy/id-made-up:{n}:", prefix: "deploy/id-made-up-{n}-", join: "\n"}
+  - {name: search_context, first: "{n}:", prefix: "{n}-", join: "\n"}
+  - {name: grep_coloured, first: "\e[35m\e[Kdeploy/id\e[m\e[K\e[36m\e[K:\e[m\e[K", prefix: "\e[35m\e[Kdeploy/id\e[m\e[K\e[36m\e[K-\e[m\e[K", join: "\n"}
+  - {name: diff_coloured, prefix: "\e[32m+\e[m\e[32m", suffix: "\e[m", join: "\n"}
+  - {name: diff_coloured_escaped, prefix: '\u001b[32m+\u001b[m\u001b[32m', suffix: '\u001b[m', join: '\n'}
+  - {name: diff_coloured_escaped_twice, prefix: '\\u001b[1;32m+\\u001b[m\\u001b[1;32m', suffix: '\\u001b[m', join: '\\n'}
+  - {name: word_diff_added, prefix: "{+", suffix: "+}", join: "\n"}
+  - {name: word_diff_removed, prefix: "[-", suffix: "-]", join: "\n"}
+  # As "cat -e" prints them.
+  - {name: line_end_signs, suffix: "$", join: "\n"}
+  - {name: line_end_signs_crlf, suffix: "^M$", join: "\n"}
+  - {name: echo_append, prefix: 'echo "', suffix: '" >> ~/.ssh/id_made_up', join: "\n"}
   - {name: log_prefix, prefix: "2026-12-31T10:00:0{n}Z stdout F ", join: "\n"}
   - {name: string_literals, prefix: '"', suffix: '\n" +', join: "\n"}
   - {name: shell_continuation, suffix: '\', join: "\n"}
@@ -95,9 +108,13 @@ required_cases:
   - cut_before_a_notice
   - cut_then_word
   - cut_then_setting
+  - cut_then_path_with_digits
   - cut_then_command
   - cut_then_json_member
   - tail_of_a_key
+  - grep_with_the_match_coloured
+  - body_in_color
+  - body_in_color_cut
   - lines_in_a_json_array
   - unified_diff
   - fenced_code
@@ -152,6 +169,9 @@ cases:
   - name: cut_then_setting
     input: "{begin RSA}\n{key 64}\nretries=3build2\nmode=fast12Build34Release\n"
     want: "<PRIVATE_KEY>\nretries=3build2\nmode=fast12Build34Release\n"
+  - name: cut_then_path_with_digits
+    input: "{begin RSA}\n{key 64}\nsrc/app2/UserDetailView\nInternalServerError500\n"
+    want: "<PRIVATE_KEY>\nsrc/app2/UserDetailView\nInternalServerError500\n"
   - name: cut_then_command
     input: "{begin RSA}\n{key 64}\n{key 64}\n$ git status --short\nM internal/server/handler\n3 files changed\n"
     want: "<PRIVATE_KEY>\n$ git status --short\nM internal/server/handler\n3 files changed\n"
@@ -161,6 +181,16 @@ cases:
   - name: tail_of_a_key
     input: "Output of tail:\n{key 19}\n{key 64}\n{key 64}\n{key 7}=\n{end RSA}\n$ exit\n"
     want: "Output of tail:\n<PRIVATE_KEY>\n$ exit\n"
+  # The color codes split the BEGIN line, so the END line has to find the key.
+  - name: grep_with_the_match_coloured
+    input: "-----\e[01;31m\e[KBEGIN\e[m\e[K RSA PRIVATE KEY-----\n{key 64}\n{key 64}\n{key 9}=\n{end RSA}\n"
+    want: "-----\e[01;31m\e[KBEGIN\e[m\e[K RSA PRIVATE KEY-----\n<PRIVATE_KEY>\n"
+  - name: body_in_color
+    input: "{begin RSA}\n\e[36m{key 64}\e[0m\n\e[36m{key 64}\e[0m\n\e[1;36m{key 9}=\e[0m\n{end RSA}\n"
+    want: "<PRIVATE_KEY>\n"
+  - name: body_in_color_cut
+    input: "{begin RSA}\n\e[36m{key 64}\e[0m\n\e[36m{key 64}\e[0m\nDone\n"
+    want: "<PRIVATE_KEY>\e[0m\nDone\n"
   - name: lines_in_a_json_array
     input: '{"lines": ["{begin RSA}", "{key 64}", "{key 64}", "{end RSA}", "done"]}'
     want: '{"lines": ["<PRIVATE_KEY>", "done"]}'
@@ -277,7 +307,7 @@ json:
 
 # Texts repeated to a large size without a space between the copies. Reading one
 # must take time that follows its length.
-required_linear: [begin_lines, end_lines, begin_with_a_line, end_with_a_line, headers, putty_lines, putty_macs, hyphens, backslashes, escaped_line_ends, one_long_line, numbers, prefixed_lines]
+required_linear: [begin_lines, end_lines, begin_with_a_line, end_with_a_line, headers, putty_lines, putty_macs, putty_macs_on_one_line, putty_lines_on_one_line, hyphens, backslashes, escaped_line_ends, one_long_line, numbers, prefixed_lines]
 linear:
   - {name: begin_lines, unit: "{begin}"}
   - {name: end_lines, unit: "{end}"}
@@ -286,6 +316,8 @@ linear:
   - {name: headers, first: "{begin}\n", unit: "Name: value\n"}
   - {name: putty_lines, first: "{begin}\n", unit: "Private-Lines: 3\n{key 20}\n"}
   - {name: putty_macs, unit: "Private-MAC: {hex 40}\n"}
+  - {name: putty_macs_on_one_line, unit: "Private-MAC: {hex 40} "}
+  - {name: putty_lines_on_one_line, unit: "Private-Lines: 3 {key 20} "}
   - {name: hyphens, first: "{begin}", unit: "-", last: "{end}"}
   - {name: backslashes, first: "{begin}", unit: '\', last: "{end}"}
   - {name: escaped_line_ends, first: "{begin}", unit: '\n', last: "{end}"}

@@ -69,6 +69,7 @@ type privateKeyDocument struct {
 
 type privateKeyLayout struct {
 	Name   string `yaml:"name"`
+	First  string `yaml:"first"`
 	Prefix string `yaml:"prefix"`
 	Suffix string `yaml:"suffix"`
 	Join   string `yaml:"join"`
@@ -206,7 +207,11 @@ func (l privateKeyLayout) print(lines []string) string {
 	printed := make([]string, len(lines))
 	for i, line := range lines {
 		number := strconv.Itoa(i + 1)
-		prefix := strings.NewReplacer("{n}", number, "{n6}", fmt.Sprintf("%6s", number)).Replace(l.Prefix)
+		prefix := l.Prefix
+		if i == 0 && l.First != "" {
+			prefix = l.First
+		}
+		prefix = strings.NewReplacer("{n}", number, "{n6}", fmt.Sprintf("%6s", number)).Replace(prefix)
 		printed[i] = prefix + line + l.Suffix
 	}
 	return strings.Join(printed, l.Join)
