@@ -60,6 +60,9 @@ type privateKeyFixtures struct {
 		Unit  string `yaml:"unit"`
 		Last  string `yaml:"last"`
 	} `yaml:"linear"`
+	RequiredEscapedHyphens []string                `yaml:"required_escaped_hyphens"`
+	EscapedHyphens         []privateKeyTextFixture `yaml:"escaped_hyphens"`
+	ScanPieces             []string                `yaml:"scan_pieces"`
 }
 
 // privateKeyDocument is a JSON document that holds a text.
@@ -135,6 +138,7 @@ func loadPrivateKeyFixtures(t *testing.T) privateKeyFixtures {
 		{"markers_in_prose", fixtures.RequiredMarkersInProse, textNames(fixtures.MarkersInProse)},
 		{"json", fixtures.RequiredJSON, textNames(fixtures.JSON)},
 		{"linear", fixtures.RequiredLinear, linear},
+		{"escaped_hyphens", fixtures.RequiredEscapedHyphens, textNames(fixtures.EscapedHyphens)},
 	} {
 		if err := requireFixtureNames(privateKeyFixturePath, family.name, family.required, family.names); err != nil {
 			t.Fatal(err)
