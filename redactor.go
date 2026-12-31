@@ -470,7 +470,7 @@ func (r *DefaultRedactor) categoryForRule(ruleID string) Category {
 // FilterFn is intentionally not called here. This function is the panic
 // recovery path, and the filter itself may have caused the panic.
 func applyAllRules(input string) string {
-	out := input
+	out := replacePrivateKeys(input)
 	for _, rule := range Rules {
 		if rule.MinimumLevel != Maximum {
 			continue
@@ -706,6 +706,11 @@ func (r *DefaultRedactor) walkJSON(value any, call *observationCall, checked boo
 	case json.Number:
 		return value, nil
 	case []any:
+		v, keys := replacePrivateKeyLines(v)
+		for range keys {
+			r.recordRedaction(privateKeyRuleID, CategorySecrets, 1)
+			r.observeWholeValue(call, privateKeyRuleID)
+		}
 		result := make([]any, len(v))
 		for i, elem := range v {
 			redacted, err := r.walkJSON(elem, call, checked)

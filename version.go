@@ -103,7 +103,12 @@ package redact
 //	         unquoted value at a line end, carriage return or tab encoded
 //	         twice, so each line is judged alone; a value whose backslashes
 //	         are literal is not cut (the rule is on twiceEncodedBreaks).
-const RuleSetVersion = "3.2.1"
+//	3.2.2 — private_key_block replaces the whole key and not its BEGIN line
+//	         alone: headers, body and END line, in the forms tools print a
+//	         key in, in the strings of a JSON array, and cut off at either
+//	         end. It also finds ENCRYPTED keys and the private part of a PuTTY
+//	         file. An END line with no key text in front of it stays.
+const RuleSetVersion = "3.2.2"
 
 // Version returns the rule set version string.
 // It can be called without instantiating a Redactor.

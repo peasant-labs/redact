@@ -44,12 +44,18 @@ a span runs on the standard library, whichever engine was injected:
   prefix-token rules read their own pattern match a second time with Go's
   `regexp` to find the groups, and apply the value test in
   `key_name_rules.go`, which is made of small anchored patterns.
+- The scan for the text of a private key (`private_key.go`). The pattern of
+  `private_key_block` finds the lines that mark a key, and the scan reads the
+  text around them. `RedactJSON` also reads the strings of an array as lines
+  when one of them holds such a mark, and finds the mark with Go's `regexp`.
 - The decisions `RedactJSON` makes from an object key alone: the value test
   for a key that names a secret, and the member name and value shape of a JSON
   Web Key.
 
 These run once per pattern match or per string under a matching key, on the
 match and not on the whole input, so their cost follows the number of matches.
+The private key scan reads on from its match to the end of the key, and never
+past the next mark, so its cost follows the length of the keys.
 
 `RedactJSON` does go through the injected engine for the one scan that asks
 whether a format rule matches the whole of a value under a secret key, and for

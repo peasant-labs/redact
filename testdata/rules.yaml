@@ -370,6 +370,12 @@ rules:
       - {name: pgp_block_header, input: '-----BEGIN PGP PRIVATE KEY BLOCK-----', shouldFlag: true}
       - {name: putty_header, input: 'PuTTY-User-Key-File-2', shouldFlag: true}
       - {name: public_key_header, input: '-----BEGIN PUBLIC KEY-----', shouldFlag: false}
+      - {name: encrypted_header, input: '-----BEGIN ENCRYPTED PRIVATE KEY-----', shouldFlag: true}
+      - {name: ssh2_header, input: '---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----', shouldFlag: true}
+      - {name: putty_third_version, input: 'PuTTY-User-Key-File-3', shouldFlag: true}
+      - {name: end_line_after_key_text, input: "Ab3dEf6hIj9kLmN0pQr3tUv6xYz9\n-----END RSA PRIVATE KEY-----", shouldFlag: true}
+      - {name: putty_checksum, input: 'Private-MAC: 0123456789012345678901234567890123456789', shouldFlag: true}
+      - {name: putty_private_lines_marker, input: "Private-Lines: 1\nAb3dEf6hIj9kLmN0pQr3tUv6xYz9", shouldFlag: true}
 
   - ruleId: email
     cases:
