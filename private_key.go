@@ -315,18 +315,23 @@ func keyLineBreakBefore(input string, pos int) int {
 }
 
 // keyPiece is a run of base64 characters that ends at end. humps counts the
-// capitals after a small letter. The counts leave out padding.
+// capitals after a small letter. The counts leave out padding. setting is set
+// when text follows the padding: "name=value" is no base64. Only the checksum
+// of a PGP key starts with the sign.
 type keyPiece struct {
-	end                           int
-	runes, uppers, lowers, digits int
-	signs, humps, hexOnly         int
-	lastLower, padded             bool
+	end                               int
+	runes, uppers, lowers, digits     int
+	signs, humps, hexOnly             int
+	lastLower, padded, ended, setting bool
 }
 
 func (p *keyPiece) add(r rune) {
 	switch {
 	case r == '=':
-		p.padded = true
+		p.padded, p.ended = true, p.runes > p.signs // not after a diff sign
+		return
+	case p.ended:
+		p.setting = true
 		return
 	case 'A' <= r && r <= 'Z':
 		p.uppers++
@@ -356,7 +361,7 @@ func (p *keyPiece) add(r rune) {
 // too rarely in that mix, and a hash holds no letter past f.
 func (p *keyPiece) isKeyLine() bool {
 	switch {
-	case p.runes < keyLineMinRunes:
+	case p.runes < keyLineMinRunes, p.setting:
 		return false
 	case p.lowers == 0 || p.uppers == 0:
 		// A hash, or a path. Longer than those, it is a made-up key.
@@ -370,6 +375,9 @@ func (p *keyPiece) isKeyLine() bool {
 // isWord reports whether the piece reads as a word, a name in camel case or a
 // path of such words, and not as a piece of a key.
 func (p *keyPiece) isWord() bool {
+	if p.setting {
+		return true
+	}
 	if p.digits > 0 || p.padded {
 		return p.lowers == 0 && p.uppers == 0 && !p.padded
 	}

@@ -94,6 +94,7 @@ required_cases:
   - cut_in_the_first_line
   - cut_before_a_notice
   - cut_then_word
+  - cut_then_setting
   - cut_then_command
   - cut_then_json_member
   - tail_of_a_key
@@ -147,6 +148,10 @@ cases:
   - name: cut_then_word
     input: "{begin RSA}\n{key 64}\n{key 64}\nDone\nREADME\nmain\n"
     want: "<PRIVATE_KEY>\nDone\nREADME\nmain\n"
+  # The "=" of base64 stands at its end only.
+  - name: cut_then_setting
+    input: "{begin RSA}\n{key 64}\nretries=3build2\nmode=fast12Build34Release\n"
+    want: "<PRIVATE_KEY>\nretries=3build2\nmode=fast12Build34Release\n"
   - name: cut_then_command
     input: "{begin RSA}\n{key 64}\n{key 64}\n$ git status --short\nM internal/server/handler\n3 files changed\n"
     want: "<PRIVATE_KEY>\n$ git status --short\nM internal/server/handler\n3 files changed\n"
