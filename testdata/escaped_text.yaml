@@ -1,0 +1,163 @@
+# Values written with JSON escapes. No value here is real.
+#
+# `values` are plain texts that hold something to redact. A test writes each one
+# as a JSON string in every way in `spellings`, puts it in JSON text that is
+# itself a JSON string up to `depth` times, and redacts the text. Read back, the
+# result must be what the plain text gives: the same words are gone, the same
+# words are left, and every layer is still JSON. Spaces are not compared: some
+# rules take the one next to a value, and in JSON text it stays.
+depth: 3
+# These values are also written this many layers deep, in the spellings named.
+deep:
+  layers: [4, 5, 6, 8]
+  values: [email, windows_home, windows_home_that_reads_as_escapes, github_token, password_setting, api_key_quoted]
+  spellings: [plain, first_sign]
+required_values: [email, email_after_a_line_end, email_in_brackets, unix_home, unix_home_at_the_end, unix_home_then_a_line, unix_home_with_a_space, windows_home, windows_home_at_the_end, windows_home_that_reads_as_escapes, windows_home_with_a_space, github_token, aws_access_key, aws_secret_key, stripe_key, gitlab_token, gitlab_token_then_a_line, artifactory_token, slack_webhook, bearer_token, url_password, password_setting, api_key_quoted, address_and_numbers, claude_folder, private_key_marker, own_pattern, two_on_a_line, go_import, nothing_to_redact]
+values:
+  - {name: email, text: 'write to dana@example.com today'}
+  - {name: email_after_a_line_end, text: "first line\ndana@example.com\nlast line"}
+  - {name: email_in_brackets, text: 'Dana <dana@example.com>'}
+  - {name: unix_home, text: 'open /Users/dana/code/main.go now'}
+  - {name: unix_home_at_the_end, text: 'cd /home/dana'}
+  - {name: unix_home_then_a_line, text: "cd /home/dana\nls -la"}
+  - {name: unix_home_with_a_space, text: 'open /home/DEMO CLASSES/project/main.go now'}
+  - {name: windows_home, text: 'open C:\Users\dana\code\main.go now'}
+  - {name: windows_home_at_the_end, text: 'cd C:\Users\dana'}
+  - {name: windows_home_that_reads_as_escapes, text: 'open C:\Users\nadia\ubuntu\notes.txt now'}
+  - {name: windows_home_with_a_space, text: 'open C:\Users\Dana Demo\code now'}
+  - {name: github_token, text: 'token ghp_abcdefghijklmnopqrstuvwxyz0123456789 used'}
+  - {name: aws_access_key, text: 'id AKIAIOSFODNN7EXAMPLE used'}
+  - {name: aws_secret_key, text: 'aws secret: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'}
+  - {name: stripe_key, text: 'key sk_test_abcdefghijklmnopqrstuvwx used'}
+  - {name: gitlab_token, text: 'glpat-abcdefghij0123456789'}
+  - {name: gitlab_token_then_a_line, text: "use glpat-abcdefghij0123456789\nhere"}
+  - {name: artifactory_token, text: 'token AKCabcdefghij0123 used'}
+  - {name: slack_webhook, text: 'post to https://hooks.slack.com/services/T0000/B0000/abcdef0123'}
+  - {name: bearer_token, text: 'Authorization: Bearer abcdefghij/klmnopqrst/uvwxyz01'}
+  - {name: url_password, text: 'https://dana:hunter22@db.example.test/x'}
+  - {name: password_setting, text: 'password=ab/cd12345/ef678 next'}
+  - {name: api_key_quoted, text: 'api_key="abcdefghij0123456789" next'}
+  - {name: address_and_numbers, text: "10.20.30.40\n555-010-1234\n123-45-6789\n4111 1111 1111 1111"}
+  - {name: claude_folder, text: 'in ~/.claude/projects/-Users-dana-code/'}
+  - {name: private_key_marker, text: '-----BEGIN RSA PRIVATE KEY----- cut here'}
+  - {name: own_pattern, text: 'project Bluebird/7 is late'}
+  - {name: two_on_a_line, text: 'dana@example.com and robin@example.com in /Users/dana and /Users/robin'}
+  - {name: go_import, text: "import \"example.test/dana/project\"\nfunc main() {}"}
+  - {name: nothing_to_redact, text: "a \"quoted\" word, a\\b, 50% / day\t– fine\n"}
+
+required_spellings: [plain, slashes, first_sign, all_signs, every_character, upper_case_hex]
+spellings:
+  - {name: plain}
+  # As PHP writes JSON.
+  - {name: slashes, slashes: true}
+  - {name: first_sign, unicode: '@/\.-_'}
+  - {name: all_signs, unicode: '@/\.-_:<>="', slashes: true}
+  - {name: every_character, every: true}
+  - {name: upper_case_hex, unicode: '/@-:_', upper: true}
+
+# Whole texts and what they must become.
+required_cases: [json_members, windows_path_then_member, path_ends_a_string, token_ends_a_string, token_between_quotes, go_escapes, cut_at_the_front, cut_at_the_back, no_quotes, domain_user_is_not_an_escape, domain_user_in_json, windows_path_in_quotes_that_is_no_json, surrogates_around, broken_escape, long_run_of_backslashes, private_key_over_strings, key_name_with_escaped_value, home_then_a_quoted_path, home_then_a_line_with_a_path, home_after_an_escaped_slash, escaped_name, escaped_name_and_value, escaped_name_then_a_space, escaped_name_in_a_string, escaped_name_between_members, escaped_name_that_names_no_secret, escaped_word_that_is_no_name, token_after_an_escaped_address]
+cases:
+  # The address takes the first letters of the token. The rest must go too.
+  - name: token_after_an_escaped_address
+    input: '{"to":"dana\u0040example.comghp_abcdefghijklmnopqrstuvwxyz0123456789"}'
+    want: '{"to":"<EMAIL><GITHUB_PAT>"}'
+  # The name of a member says that its value is a secret, however it is written.
+  - name: escaped_name
+    input: '{"pass\u0077ord":"hunter2222","n":1}'
+    want: '{"pass\u0077ord":"<SECRET>","n":1}'
+  - name: escaped_name_and_value
+    input: '{"api\u005fkey":"abcdefghij\/0123456789","n":1}'
+    want: '{"api\u005fkey":"<SECRET>","n":1}'
+  - name: escaped_name_then_a_space
+    input: '{"\u0070assword" : "hunter2222"}'
+    want: '{"\u0070assword" : "<SECRET>"}'
+  - name: escaped_name_in_a_string
+    input: '{"text":"{\"pass\\u0077ord\":\"hunter2222\",\"n\":1}"}'
+    want: '{"text":"{\"pass\\u0077ord\":\"<SECRET>\",\"n\":1}"}'
+  - name: escaped_name_between_members
+    input: '{"to":"dana@example.com","pass\u0077ord":"hunter2222","cwd":"C:\\Users\\dana\\x"}'
+    want: '{"to":"<EMAIL>","pass\u0077ord":"<SECRET>","cwd":"C:\\Users\\<USER>\\x"}'
+  - name: escaped_name_that_names_no_secret
+    input: '{"p\u0061ge":"hunter2222"}'
+    want: '{"p\u0061ge":"hunter2222"}'
+  - name: escaped_word_that_is_no_name
+    input: '["pass\u0077ord","hunter2222"]'
+    want: '["pass\u0077ord","hunter2222"]'
+  - name: json_members
+    input: '{"to": "dana\u0040example.com", "cwd": "\/Users\/dana", "n": 1}'
+    want: '{"to": "<EMAIL>", "cwd": "\/Users\/<USER>", "n": 1}'
+  - name: windows_path_then_member
+    input: '{"a":"C:\\Users\\dana","b":"C:\\Users\\robin\\x"}'
+    want: '{"a":"C:\\Users\\<USER>","b":"C:\\Users\\<USER>\\x"}'
+  - name: path_ends_a_string
+    input: '{"cwd":"/Users/dana","n":1,"other":"/home/robin","m":2}'
+    want: '{"cwd":"/Users/<USER>","n":1,"other":"/home/<USER>","m":2}'
+  - name: token_ends_a_string
+    input: '{"t":"glpat-abcdefghij0123456789","u":"api_key=abcdefghij0123456789","n":1}'
+    want: '{"t":"<GITLAB_TOKEN>","u":"<API_KEY>","n":1}'
+  - name: token_between_quotes
+    input: '{"t":"AKCabcdefghij0123","n":1}'
+    want: '{"t":"<ARTIFACTORY_API_TOKEN>","n":1}'
+  - name: go_escapes
+    input: '{"to":"\u003cdana@example.com\u003e, Robin \u003crobin@example.com\u003e"}'
+    want: '{"to":"\u003c<EMAIL>\u003e, Robin \u003c<EMAIL>\u003e"}'
+  - name: cut_at_the_front
+    input: '...o dana\u0040example.com","n":"C:\\Users\\dana\\x"}'
+    want: '...o <EMAIL>","n":"C:\\Users\\<USER>\\x"}'
+  - name: cut_at_the_back
+    input: '{"n":1,"to":"dana\u0040example.com, C:\\Users\\dana\\x'
+    want: '{"n":1,"to":"<EMAIL>, C:\\Users\\<USER>\\x'
+  - name: no_quotes
+    input: 'to: dana\u0040example.com'
+    want: 'to: <EMAIL>'
+  # A backslash that is one. Reading it as an escape would leave a letter.
+  - name: domain_user_is_not_an_escape
+    input: 'DEMO\nadia@example.com'
+    want: 'DEMO\<EMAIL>'
+  - name: domain_user_in_json
+    input: '{"user":"DEMO\\nadia@example.com"}'
+    want: '{"user":"DEMO\\<EMAIL>"}'
+  - name: windows_path_in_quotes_that_is_no_json
+    input: 'cd "C:\Users\nadia\new"'
+    want: 'cd "C:\Users\<USER>\new"'
+  - name: surrogates_around
+    input: '{"to":"\ud83d\ude00dana@example.com\ud83d\ude00"}'
+    want: '{"to":"\ud83d\ude00<EMAIL>\ud83d\ude00"}'
+  - name: broken_escape
+    input: '"\u00zz dana\u0040example.com \ud83d \x"'
+    want: '"\u00zz <EMAIL> \ud83d \x"'
+  - name: long_run_of_backslashes
+    input: '"\\\\\\\\\\\\dana\u0040example.com"'
+    want: '"\\\\\\\\\\\\<EMAIL>"'
+  - name: private_key_over_strings
+    input: '["-----BEGIN PRIVATE KEY-----\n", "AbCdEf0123456789AbCdEf0123456789AbCdEf0123456789AbCdEf0123456789\n", "-----END PRIVATE KEY-----\n"]'
+    want: '["<PRIVATE_KEY>\n"]'
+  - name: key_name_with_escaped_value
+    input: '{"password":"ab\/cd12345\u0040ef","n":1}'
+    want: '{"password":"<SECRET>","n":1}'
+
+  # No name of two words: the second word ends at the quote or the line end.
+  - name: home_then_a_quoted_path
+    input: 'in /Users/dana, "src/x"'
+    want: 'in /Users/<USER> "src/x"'
+  - name: home_then_a_line_with_a_path
+    input: "in /Users/dana now\nsee src/x"
+    want: "in /Users/<USER> now\nsee src/x"
+  - name: home_after_an_escaped_slash
+    input: '{"text":"/Users/dana\\/home/robin/x"}'
+    want: '{"text":"/Users/<USER>/home/<USER>/x"}'
+
+# Texts repeated to a large size. Reading one must take time that follows its
+# length.
+required_linear: [backslashes, quotes, escaped_quotes, addresses, addresses_in_strings, windows_homes, unicode, deep, escaped_names]
+linear:
+  - {name: backslashes, unit: '\'}
+  - {name: quotes, unit: '"\n'}
+  - {name: escaped_quotes, unit: '\"'}
+  - {name: addresses, unit: 'dana\u0040example.com '}
+  - {name: addresses_in_strings, unit: '"\ndana@example.com",'}
+  - {name: windows_homes, unit: '"C:\\Users\\dana\\x",'}
+  - {name: unicode, unit: '\u0041'}
+  - {name: escaped_names, unit: '","pass\u0077ord":"hunter2222'}
+  - {name: deep, unit: '\\\\\\\\n dana\\\\u0040example.com'}

@@ -638,10 +638,12 @@ var Rules = []Rule{
 	},
 
 	// --- Paths ---
+	// A quote ends the name of a home folder: in {"cwd": "/Users/dana", "n": 1}
+	// it closes the string.
 	{
 		ID:          "unix_home_path",
 		Category:    CategoryPaths,
-		Pattern:     regexp.MustCompile(`(/(?:Users|home)/)[^/\s]+`),
+		Pattern:     regexp.MustCompile(`(/(?:Users|home)/)[^/\s"]+`),
 		Replacement: "${1}<USER>",
 	},
 	{
@@ -649,19 +651,19 @@ var Rules = []Rule{
 		// Single-segment unix_home_path deliberately skips these; see unixHomeSingleSegmentFilter.
 		ID:          "unix_home_path_spaced",
 		Category:    CategoryPaths,
-		Pattern:     regexp.MustCompile(`(/(?:Users|home)/)([^/\s]+ [^/\s]+)/`),
+		Pattern:     regexp.MustCompile(`(/(?:Users|home)/)([^/\s"]+ [^/\s"]+)/`),
 		Replacement: "${1}<USER>/",
 	},
 	{
 		ID:          "windows_home_path",
 		Category:    CategoryPaths,
-		Pattern:     regexp.MustCompile(`((?i)C:\\Users\\)[^\\\s]+`),
+		Pattern:     regexp.MustCompile(`((?i)C:\\Users\\)[^\\\s"]+`),
 		Replacement: `${1}<USER>`,
 	},
 	{
 		ID:          "windows_home_path_spaced",
 		Category:    CategoryPaths,
-		Pattern:     regexp.MustCompile(`((?i)C:\\Users\\)([^\\\s]+ [^\\\s]+)\\`),
+		Pattern:     regexp.MustCompile(`((?i)C:\\Users\\)([^\\\s"]+ [^\\\s"]+)\\`),
 		Replacement: `${1}<USER>\`,
 	},
 	{
@@ -743,8 +745,10 @@ func homeSingleSegmentIsSpacedUsernamePrefix(input string, end int, pathSep byte
 	if end >= len(input) || input[end] != ' ' {
 		return false
 	}
+	// The word ends where it does in the pattern for a name of two words. Going
+	// on further would leave a name to that rule which it does not take.
 	i := end + 1
-	for i < len(input) && input[i] != ' ' && input[i] != pathSep {
+	for i < len(input) && input[i] != pathSep && strings.IndexByte(" \t\n\v\f\r\"", input[i]) < 0 {
 		i++
 	}
 	return i < len(input) && input[i] == pathSep
