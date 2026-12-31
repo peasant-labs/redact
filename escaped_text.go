@@ -17,13 +17,15 @@ import (
 // The text is split at its quotes. Every part that holds an escape is decoded
 // and scanned as a text of its own, so a match cannot leave its string. JSON
 // inside a JSON string is escaped once more, so a decoded text is treated the
-// same way again, up to maxEscapeDepth times.
+// same way again, up to maxEscapeDepth times. A text that still holds escapes
+// after that is refused.
 //
 // A match always covers whole escapes, so replacing it leaves valid JSON.
 
-// maxEscapeDepth is how many times a text is decoded: JSON in a string of JSON
-// in a string of JSON, and one more.
-const maxEscapeDepth = 4
+// maxEscapeDepth is how many times a text is decoded. Each time halves a run of
+// backslashes, so only an escape that spells another backslash, over and over,
+// can need as many.
+const maxEscapeDepth = 32
 
 // textPart is the text between two quotes: input[start:end].
 type textPart struct {
@@ -203,6 +205,9 @@ func (s *patternScanner) decodedScanner() *patternScanner {
 // of d are those of the input itself, settled and in order.
 func (d *detectedMatches) addEscaped(input string, rules []Rule, builtins int, patterns compiledPatterns, scans *patternScanner) error {
 	d.releaseQuotes(input, rules)
+	if scans != nil && scans.asIs {
+		return nil
+	}
 	if strings.IndexByte(input, '\\') < 0 {
 		return nil
 	}
@@ -210,16 +215,19 @@ func (d *detectedMatches) addEscaped(input string, rules []Rule, builtins int, p
 	if scans != nil && scans.depth > 0 {
 		d.dropReadAsBreak(input, rules, parts)
 	}
-	next := scans.decodedScanner()
-	if next == nil {
-		return nil
-	}
 	// In a text that was decoded, what looks like "\n" outside a string is a
 	// backslash and an "n": the path in {"path": "C:\\new"}. The input itself
 	// can be cut out of JSON text, so there it is read as an escape.
-	decoded := decodeParts(input, parts, next.depth == 1)
+	decoded := decodeParts(input, parts, scans == nil || scans.depth == 0)
 	if decoded.text == "" {
 		return nil
+	}
+	next := scans.decodedScanner()
+	if next == nil {
+		return ErrInputEscapedTooOften
+	}
+	if err := d.addNamed(input, parts, rules, builtins, patterns, next); err != nil {
+		return err
 	}
 	var ruleOf []int
 	matches, err := detectWithRulesChecked(decoded.text, rules, builtins, patterns, next, func(rule int) { ruleOf = append(ruleOf, rule) })
@@ -245,6 +253,79 @@ func (d *detectedMatches) addEscaped(input string, rules []Rule, builtins int, p
 	}
 	d.mergeEscaped(input, added, parts)
 	return nil
+}
+
+// addNamed adds the values that a rule finds by the name of their member, when
+// that name is written with an escape: {"pass\u0077ord": "..."}. The parts are
+// decoded one by one, and a name and its value are two parts. So the rules also
+// read the input with only its names decoded.
+func (d *detectedMatches) addNamed(input string, parts []textPart, rules []Rule, builtins int, patterns compiledPatterns, scans *patternScanner) error {
+	decoded := decodeNames(input, parts)
+	if decoded.text == "" {
+		return nil
+	}
+	once := *scans
+	once.asIs = true
+	var ruleOf []int
+	matches, err := detectWithRulesChecked(decoded.text, rules, builtins, patterns, &once, func(rule int) { ruleOf = append(ruleOf, rule) })
+	if err != nil {
+		return err
+	}
+	known := make(map[[2]int]bool, len(d.matches))
+	for i, match := range d.matches {
+		known[[2]int{d.sources[i].rule, match.Offset}] = true
+	}
+	added := false
+	for i, match := range matches {
+		from, to, _, ok := decoded.source(match.Offset, match.Offset+match.Length)
+		if !ok || known[[2]int{ruleOf[i], from}] {
+			continue // found without the name
+		}
+		match.Offset, match.Length, match.MatchedText = from, to-from, input[from:to]
+		d.add(match, matchSource{rule: ruleOf[i], builtin: ruleOf[i] < builtins, construct: from})
+		added = true
+	}
+	if added {
+		sortMatches(d)
+	}
+	return nil
+}
+
+// decodeNames decodes the parts that are the name of a member, and copies
+// everything else. The text is empty when no name holds an escape.
+func decodeNames(input string, parts []textPart) decodedText {
+	decoded := decodedText{parts: []textPart{{end: len(input)}}}
+	var text []byte
+	copied := 0
+	copyTo := func(end int) {
+		if end > copied {
+			decoded.runs = append(decoded.runs, decodedRun{at: len(text), source: copied})
+			text = append(text, input[copied:end]...)
+		}
+	}
+	for _, part := range parts {
+		if !part.jsonString || !strings.HasPrefix(strings.TrimLeft(input[part.end+1:], " \t\r\n"), ":") {
+			continue
+		}
+		for i := part.start; i < part.end; {
+			if input[i] != '\\' {
+				i++
+				continue
+			}
+			r, width, _ := jsonEscape(input[i:part.end])
+			copyTo(i)
+			decoded.runs = append(decoded.runs, decodedRun{at: len(text), source: i, width: width})
+			text = utf8.AppendRune(text, r)
+			i += width
+			copied = i
+		}
+	}
+	if copied == 0 {
+		return decodedText{}
+	}
+	copyTo(len(input))
+	decoded.text = string(text)
+	return decoded
 }
 
 // dropReadAsBreak drops the matches in a decoded text that depend on an escape
@@ -355,6 +436,7 @@ func (d *detectedMatches) mergeEscaped(input string, added detectedMatches, part
 		if inString {
 			match = coverEscapes(input, match, parts)
 		}
+		source.direct = true
 		joined.add(match, source)
 	}
 	for j, match := range added.matches {
@@ -365,17 +447,19 @@ func (d *detectedMatches) mergeEscaped(input string, added detectedMatches, part
 	sortMatches(&joined)
 	// Redact skips a match that starts inside one it applied. What such a match
 	// covers after that one must still go when the two are not from one text. In
-	// one text they were settled, and get what the plain text would.
-	stopped, stoppedPart, moved := 0, 0, false
+	// one text they were settled, and get what the plain text would. But a secret
+	// that the input itself shows stays covered when the match in front of it is
+	// only in the decoded text.
+	stopped, stoppedPart, stoppedDirect, moved := 0, 0, false, false
 	for i := range joined.matches {
 		match, source := &joined.matches[i], &joined.sources[i]
 		stop := end(*match)
-		if match.Offset < stopped && stop > stopped && source.part != stoppedPart {
+		if match.Offset < stopped && stop > stopped && (source.part != stoppedPart || source.direct && !stoppedDirect && match.Category == CategorySecrets) {
 			match.Offset, match.Length, match.MatchedText = stopped, stop-stopped, input[stopped:stop]
 			moved = true
 		}
 		if match.Offset >= stopped {
-			stopped, stoppedPart = stop, source.part
+			stopped, stoppedPart, stoppedDirect = stop, source.part, source.direct
 		}
 	}
 	if moved {

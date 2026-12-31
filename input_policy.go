@@ -30,6 +30,9 @@ var (
 	// ErrInputCannotChunkSafely identifies a pattern whose unfinished match cannot
 	// be contained by the bounded overlap. No partial output is safe to publish.
 	ErrInputCannotChunkSafely = errors.New("the redaction input cannot be split without changing match semantics")
+	// ErrInputEscapedTooOften identifies JSON escapes nested deeper than the
+	// redactor decodes, so a value in them could not be seen.
+	ErrInputEscapedTooOften = errors.New("the redaction input holds JSON escapes nested too deeply to be read")
 )
 
 // Validate rejects policies that could exceed the measured WASM32 limit.
@@ -71,7 +74,8 @@ type patternScanner struct {
 	policy MaxInputBytesPolicy
 	engine engine
 	plans  map[*regexp.Regexp]*scanPlan
-	depth  int // how many times the scanned text was decoded, see escaped_text.go
+	depth  int  // how many times the scanned text was decoded, see escaped_text.go
+	asIs   bool // the text is not decoded any more
 }
 
 func newPatternScanner(policy MaxInputBytesPolicy, e engine, rules, userRules []Rule, residue []ResidueRule) *patternScanner {

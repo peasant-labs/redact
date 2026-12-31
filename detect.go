@@ -326,6 +326,8 @@ type matchSource struct {
 	builtin   bool
 	// part is set on a match in decoded text (see escaped_text.go).
 	part int
+	// direct is set on a match that the input itself shows (same file).
+	direct bool
 }
 
 func (d *detectedMatches) add(match Match, source matchSource) {

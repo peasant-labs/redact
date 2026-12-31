@@ -4,6 +4,7 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -20,7 +21,12 @@ const escapedTextFixturePath = "testdata/escaped_text.yaml"
 var escapedTextFixtureData []byte
 
 type escapedTextFixtures struct {
-	Depth          int      `yaml:"depth"`
+	Depth int `yaml:"depth"`
+	Deep  struct {
+		Layers    []int    `yaml:"layers"`
+		Values    []string `yaml:"values"`
+		Spellings []string `yaml:"spellings"`
+	} `yaml:"deep"`
 	RequiredValues []string `yaml:"required_values"`
 	Values         []struct {
 		Name string `yaml:"name"`
@@ -149,7 +155,14 @@ func TestEscapedTextRedactsLikePlainText(t *testing.T) {
 		for _, value := range fixtures.Values {
 			want := redactor.RedactText(value.Text)
 			for _, spelling := range fixtures.Spellings {
-				for depth := 1; depth <= fixtures.Depth; depth++ {
+				var layers []int
+				for depth := range fixtures.Depth {
+					layers = append(layers, depth+1)
+				}
+				if slices.Contains(fixtures.Deep.Values, value.Name) && slices.Contains(fixtures.Deep.Spellings, spelling.Name) {
+					layers = append(layers, fixtures.Deep.Layers...)
+				}
+				for _, depth := range layers {
 					text := value.Text
 					for range depth {
 						text = spelling.document(text)
@@ -172,6 +185,28 @@ func TestEscapedTextRedactsLikePlainText(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+// TestEscapedTextTooDeepIsRefused nests one escape in another more often than a
+// text is decoded. What it would become is not known, so nothing of it is given
+// out.
+func TestEscapedTextTooDeepIsRefused(t *testing.T) {
+	nested := func(depth int) string {
+		return `{"to":"dana\u005c` + strings.Repeat("u005c", depth-2) + `u0040example.com"}`
+	}
+	for name, redactor := range escapedTextRedactors(t) {
+		input := nested(maxEscapeDepth)
+		if got, err := redactor.RedactTextChecked(input); err != nil || redactor.level != Minimal && !strings.Contains(got, "<EMAIL>") {
+			t.Errorf("%s: %d layers: got %q, err %v", name, maxEscapeDepth, got, err)
+		}
+		input = nested(maxEscapeDepth + 1)
+		if got, err := redactor.RedactTextChecked(input); got != "" || !errors.Is(err, ErrInputEscapedTooOften) {
+			t.Errorf("%s: %d layers: got %q, err %v", name, maxEscapeDepth+1, got, err)
+		}
+		if got := redactor.RedactText(input); got != "<REDACTED>" {
+			t.Errorf("%s: RedactText gave %q", name, got)
 		}
 	}
 }
