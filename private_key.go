@@ -138,8 +138,9 @@ func scanKeyText(input string, pos int, frame lineFrame, headers, lenient bool) 
 			return stop, true
 		}
 		if headers && !inBody && lineStart {
-			if stop := keyHeaderEnd(input, pos, lenient); stop > 0 {
-				pos, end = stop, stop
+			if stop := keyHeaderEnd(input, pos, gap.escape, lenient); stop > 0 {
+				pos = stepForward(pos, stop-pos)
+				end = pos
 				continue
 			}
 		}
@@ -170,7 +171,8 @@ func scanKeyText(input string, pos int, frame lineFrame, headers, lenient bool) 
 			previousLong, shortLast = false, true
 		}
 		inBody = true
-		pos, end = piece.end, piece.end
+		pos = stepForward(pos, piece.end-pos)
+		end = pos
 	}
 }
 
@@ -277,11 +279,11 @@ func readKeyLine(input string, from, to int, frame lineFrame) keyLine {
 			line.full, line.whole = false, false
 			line.start = to
 		}
-		if piece.end == pos {
-			_, width := nextKeyRune(input, pos)
-			piece.end += width
+		width := piece.end - pos
+		if width == 0 {
+			_, width = nextKeyRune(input, pos)
 		}
-		pos = piece.end
+		pos = stepForward(pos, width)
 	}
 	line.single = pieces == 1 && !line.full && line.whole
 	if line.full && pieces > 1 && line.start != to {
@@ -302,16 +304,18 @@ func keyLineStart(input string, pos int) (start int, more bool) {
 		}
 		switch r {
 		case '-':
-			width = pos - len(strings.TrimRight(input[:pos], "-"))
-			if width >= markerHyphens {
+			// An escaped hyphen is none of a marker, and keeps its own width.
+			run := pos - len(strings.TrimRight(input[:pos], "-"))
+			if run >= markerHyphens {
 				return pos, false
 			}
+			width = max(width, run)
 		case 'P':
 			if atMarkerName(input, pos-width) {
 				return pos, false
 			}
 		}
-		pos -= width
+		pos = stepBack(pos, width)
 	}
 	return 0, false
 }
@@ -319,13 +323,13 @@ func keyLineStart(input string, pos int) (start int, more bool) {
 // keyLineBreakBefore returns the start of the line end that ends at pos.
 func keyLineBreakBefore(input string, pos int) int {
 	r, width := previousKeyRune(input, pos)
-	pos -= width
+	pos = stepBack(pos, width)
 	if r == '\n' {
 		for pos > 0 {
 			if r, width = previousKeyRune(input, pos); r != '\r' {
 				break
 			}
-			pos -= width
+			pos = stepBack(pos, width)
 		}
 	}
 	return pos
@@ -440,10 +444,17 @@ func readKeyPiece(input string, pos int) keyPiece {
 			break
 		}
 		piece.add(r)
-		piece.end += width
+		piece.end = stepForward(piece.end, width)
 	}
 	return piece
 }
+
+// stepForward and stepBack move the scan by width bytes, and by one when width is
+// not positive. Every loop of this file whose step is computed moves with them,
+// so a wrong width can make the scan read a text wrong and never stand still.
+func stepForward(pos, width int) int { return pos + max(width, 1) }
+
+func stepBack(pos, width int) int { return pos - max(width, 1) }
 
 // nextKeyRune returns the character at pos and its width in input. An escape
 // sequence is one character, with any number of backslashes in front of it, so
@@ -540,6 +551,8 @@ func hexRune(digits string) (rune, bool) {
 type keyGap struct {
 	end      int
 	lineEnds int
+	// escape is how many backslashes the last line end was written with.
+	escape int
 }
 
 // skipKeyGap skips what tools and people put between the pieces of a key: line
@@ -551,12 +564,12 @@ func skipKeyGap(input string, pos int, frame lineFrame, lineStart, lenient bool)
 	for gap.end < len(input) {
 		if lineStart && gap.lineEnds > 0 {
 			if after := skipLinePrefix(input, gap.end, frame.prefix); after > gap.end {
-				gap.end = skipLineSuffix(input, after, frame.suffix)
+				gap.end = stepForward(gap.end, skipLineSuffix(input, after, frame.suffix)-gap.end)
 				lineStart = false
 				continue
 			}
 			if after := skipLineSuffix(input, gap.end, frame.suffix); after > gap.end {
-				gap.end = after // an empty line
+				gap.end = stepForward(gap.end, after-gap.end) // an empty line
 				continue
 			}
 		}
@@ -564,11 +577,13 @@ func skipKeyGap(input string, pos int, frame lineFrame, lineStart, lenient bool)
 		switch {
 		case r == '\n':
 			gap.lineEnds++
+			gap.escape = backslashes(input[gap.end:])
 			lineStart = true
 		case r == '\r':
 			// A carriage return ends a line unless a line feed does it.
 			if next := gap.end + width; next == len(input) || !startsWithLineFeed(input[next:]) {
 				gap.lineEnds++
+				gap.escape = backslashes(input[gap.end:])
 				lineStart = true
 			}
 		case r == '<' || r == '&':
@@ -584,13 +599,14 @@ func skipKeyGap(input string, pos int, frame lineFrame, lineStart, lenient bool)
 		case r == '\x1b':
 			width = terminalCodeWidth(input[gap.end:], width)
 		case r == '-':
-			// One hyphen is a diff sign or a list. More start a marker.
+			// One hyphen is a diff sign or a list. More start a marker. An
+			// escaped one is none of a marker, and keeps its own width.
 			run := len(input[gap.end:]) - len(strings.TrimLeft(input[gap.end:], "-"))
 			if run >= markerHyphens {
 				gap.end += markerOffset(input[gap.end:], run)
 				return gap
 			}
-			width = run
+			width = max(width, run)
 		case r == '+' || r == '/':
 			// A sign apart from any text joins or comments out a line.
 			piece := readKeyPiece(input, gap.end)
@@ -608,7 +624,7 @@ func skipKeyGap(input string, pos int, frame lineFrame, lineStart, lenient bool)
 		case !isKeyGapRune(r, lenient):
 			return gap
 		}
-		gap.end += width
+		gap.end = stepForward(gap.end, width)
 	}
 	return gap
 }
@@ -631,6 +647,8 @@ func isGapRune(input string, pos int, lenient bool) bool {
 	return isKeyGapRune(r, lenient)
 }
 
+func backslashes(input string) int { return len(input) - len(strings.TrimLeft(input, `\`)) }
+
 func startsWithLineFeed(input string) bool {
 	r, _ := nextKeyRune(input, 0)
 	return r == '\n' || r == '\r'
@@ -645,7 +663,7 @@ func endsLine(input string, pos int, suffix string) bool {
 		r, width := nextKeyRune(input, pos)
 		switch r {
 		case ' ', '\t', '"', '\'', '`', ',', ';', '\\':
-			pos += width
+			pos = stepForward(pos, width)
 		case '\n', '\r', '.', '\u2026', '[', ']', '}', ')', '<', '-', '|', '\u2502':
 			return true
 		default:
@@ -681,7 +699,7 @@ func linePrefix(input string, start int) string {
 		if r == '\n' || r == '\r' {
 			break
 		}
-		begin -= width
+		begin = stepBack(begin, width)
 	}
 	if start-begin > linePrefixMaxBytes || strings.TrimSpace(input[begin:start]) == "" {
 		return ""
@@ -736,7 +754,7 @@ func lineSuffix(input string, end int) string {
 		} else if piece.end > stop {
 			width = piece.end - stop
 		}
-		stop += width
+		stop = stepForward(stop, width)
 	}
 	if stop-end > linePrefixMaxBytes || strings.TrimSpace(input[end:stop]) == "" {
 		return ""
@@ -801,7 +819,7 @@ func markupWidth(input string) (width int, lineBreak bool) {
 	var ends []int // where each decoded byte ends in input
 	for at := 0; at < len(input) && decoded.Len() < markerMaxBytes; {
 		r, runeWidth := nextKeyRune(input, at)
-		at += runeWidth
+		at = stepForward(at, runeWidth)
 		size, _ := decoded.WriteRune(r)
 		for range size {
 			ends = append(ends, at)
@@ -852,7 +870,10 @@ func atMarkerName(input string, pos int) bool {
 
 // keyHeaderEnd returns the end of the header line at pos, or zero. A header
 // ends with its line, and with the next space when the key is on one line.
-func keyHeaderEnd(input string, pos int, lenient bool) int {
+//
+// escape is how many backslashes the line end in front of it was written with.
+// A header of a key that is cut off also ends with the string literal it is in.
+func keyHeaderEnd(input string, pos, escape int, lenient bool) int {
 	if pos >= len(input) || atMarkerName(input, pos) {
 		return 0
 	}
@@ -865,7 +886,7 @@ func keyHeaderEnd(input string, pos int, lenient bool) int {
 	if !lenient && !slices.Contains(knownKeyHeaders, name) {
 		return 0
 	}
-	word := 0
+	word, quoted := 0, false
 	for at := loc[1]; ; {
 		if at >= len(window) {
 			if pos+len(window) == len(input) && word == 0 {
@@ -880,15 +901,30 @@ func keyHeaderEnd(input string, pos int, lenient bool) int {
 		if r == '-' && strings.HasPrefix(window[at:], "----") {
 			break
 		}
+		if r == '"' && !lenient && backslashes(window[at:]) < escape {
+			// A quote with fewer backslashes than the line ends of the literal
+			// closes it, unless the header itself has a quoted value.
+			if !quoted && endsLiteral(window[at+width:]) {
+				return pos + at
+			}
+			quoted = !quoted
+		}
 		if unicode.IsSpace(r) && word == 0 && at > loc[1] {
 			word = at
 		}
-		at += width
+		at = stepForward(at, width)
 	}
 	if word == 0 {
 		return 0
 	}
 	return pos + word
+}
+
+// endsLiteral reports whether what follows a quote is what follows a string in
+// JSON or in code.
+func endsLiteral(after string) bool {
+	after = strings.TrimLeft(after, " \t")
+	return after == "" || strings.IndexByte(",}]):;\r\n", after[0]) >= 0
 }
 
 // settlePrivateKeys keeps a key whole where it meets the match of another rule.
