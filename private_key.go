@@ -138,7 +138,7 @@ func scanKeyText(input string, pos int, frame lineFrame, headers, lenient bool) 
 			return stop, true
 		}
 		if headers && !inBody && lineStart {
-			if stop := keyHeaderEnd(input, pos, lenient); stop > 0 {
+			if stop := keyHeaderEnd(input, pos, gap.escape, lenient); stop > 0 {
 				pos = stepForward(pos, stop-pos)
 				end = pos
 				continue
@@ -551,6 +551,8 @@ func hexRune(digits string) (rune, bool) {
 type keyGap struct {
 	end      int
 	lineEnds int
+	// escape is how many backslashes the last line end was written with.
+	escape int
 }
 
 // skipKeyGap skips what tools and people put between the pieces of a key: line
@@ -575,11 +577,13 @@ func skipKeyGap(input string, pos int, frame lineFrame, lineStart, lenient bool)
 		switch {
 		case r == '\n':
 			gap.lineEnds++
+			gap.escape = backslashes(input[gap.end:])
 			lineStart = true
 		case r == '\r':
 			// A carriage return ends a line unless a line feed does it.
 			if next := gap.end + width; next == len(input) || !startsWithLineFeed(input[next:]) {
 				gap.lineEnds++
+				gap.escape = backslashes(input[gap.end:])
 				lineStart = true
 			}
 		case r == '<' || r == '&':
@@ -642,6 +646,8 @@ func isGapRune(input string, pos int, lenient bool) bool {
 	r, _ := nextKeyRune(input, pos)
 	return isKeyGapRune(r, lenient)
 }
+
+func backslashes(input string) int { return len(input) - len(strings.TrimLeft(input, `\`)) }
 
 func startsWithLineFeed(input string) bool {
 	r, _ := nextKeyRune(input, 0)
@@ -864,7 +870,10 @@ func atMarkerName(input string, pos int) bool {
 
 // keyHeaderEnd returns the end of the header line at pos, or zero. A header
 // ends with its line, and with the next space when the key is on one line.
-func keyHeaderEnd(input string, pos int, lenient bool) int {
+//
+// escape is how many backslashes the line end in front of it was written with.
+// A header of a key that is cut off also ends with the string literal it is in.
+func keyHeaderEnd(input string, pos, escape int, lenient bool) int {
 	if pos >= len(input) || atMarkerName(input, pos) {
 		return 0
 	}
@@ -877,7 +886,7 @@ func keyHeaderEnd(input string, pos int, lenient bool) int {
 	if !lenient && !slices.Contains(knownKeyHeaders, name) {
 		return 0
 	}
-	word := 0
+	word, quoted := 0, false
 	for at := loc[1]; ; {
 		if at >= len(window) {
 			if pos+len(window) == len(input) && word == 0 {
@@ -892,6 +901,14 @@ func keyHeaderEnd(input string, pos int, lenient bool) int {
 		if r == '-' && strings.HasPrefix(window[at:], "----") {
 			break
 		}
+		if r == '"' && !lenient && backslashes(window[at:]) < escape {
+			// A quote with fewer backslashes than the line ends of the literal
+			// closes it, unless the header itself has a quoted value.
+			if !quoted && endsLiteral(window[at+width:]) {
+				return pos + at
+			}
+			quoted = !quoted
+		}
 		if unicode.IsSpace(r) && word == 0 && at > loc[1] {
 			word = at
 		}
@@ -901,6 +918,13 @@ func keyHeaderEnd(input string, pos int, lenient bool) int {
 		return 0
 	}
 	return pos + word
+}
+
+// endsLiteral reports whether what follows a quote is what follows a string in
+// JSON or in code.
+func endsLiteral(after string) bool {
+	after = strings.TrimLeft(after, " \t")
+	return after == "" || strings.IndexByte(",}]):;\r\n", after[0]) >= 0
 }
 
 // settlePrivateKeys keeps a key whole where it meets the match of another rule.
