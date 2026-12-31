@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.3
+
+- redact the whole private key block (#126)
+- stop the private key scan from standing still (#129)
+
 ## v0.2.2
 
 - extend the rule gate with a byte-class gate (#120)
